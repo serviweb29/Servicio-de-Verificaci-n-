@@ -1,0 +1,3961 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>WhatsApp</title>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; -webkit-tap-highlight-color:transparent; user-select:none; }
+  input, textarea, select { user-select:text; }
+  :root{
+    --verde:#25D366;
+    --verde-osc:#00A884;
+    --verde-suave:#D9FDD3;
+    --texto:#111B21;
+    --texto-sec:#667781;
+    --fondo:#FFFFFF;
+    --linea:#E9EDEF;
+    --icono:#54656F;
+  }
+  html, body{
+    width:100%; height:100%; background:var(--fondo); overflow:hidden;
+  }
+  .telefono{
+    width:100%; height:100dvh;
+    background:var(--fondo);
+    display:flex; flex-direction:column; position:relative;
+  }
+
+  /* ================= PANTALLA DE INICIO / CORREO + VERIFICACIÓN ================= */
+  .pantalla-inicio-registro{
+    position:fixed; inset:0; background:#FFFFFF; z-index:200;
+    display:flex; flex-direction:column; align-items:center;
+    padding:32px 24px 28px; overflow-y:auto;
+  }
+  .pantalla-inicio-registro.oculta{ display:none; }
+  .inicio-avatar-wrap{
+    position:relative; width:100px; height:100px; margin-bottom:8px; cursor:pointer;
+  }
+  .inicio-avatar-gris-box{
+    width:100%; height:100%; border-radius:50%;
+    background:#E4E6EB; border:2.5px solid #D0D3D9;
+    display:flex; align-items:center; justify-content:center; overflow:hidden;
+  }
+  .inicio-avatar-gris-box img{
+    width:100%; height:100%; object-fit:cover; display:none;
+  }
+  .inicio-avatar-gris-box.tiene-foto img{ display:block; }
+  .inicio-avatar-gris-box.tiene-foto svg{ display:none; }
+  .inicio-cam-badge{
+    position:absolute; right:0; bottom:0; width:30px; height:30px;
+    border-radius:50%; background:#009673; border:2.5px solid #fff;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 2px 6px rgba(0,0,0,.2);
+  }
+  .inicio-cam-badge svg{ width:15px; height:15px; fill:#fff; }
+  .inicio-subir-foto{
+    font-size:12.5px; font-weight:600; color:#008069; margin-bottom:14px; cursor:pointer;
+  }
+  .inicio-titulo{
+    font-size:20px; font-weight:700; color:#008069; text-align:center; margin-bottom:8px;
+  }
+  .inicio-desc{
+    font-size:13px; color:var(--texto-sec); text-align:center; line-height:1.45;
+    max-width:310px; margin-bottom:18px;
+  }
+  .inicio-input-box{
+    width:100%; max-width:330px; border:1.5px solid #C4C9CC; border-radius:12px;
+    padding:12px 14px; display:flex; align-items:center; gap:10px;
+    transition:border-color .15s; margin-bottom:12px;
+  }
+  .inicio-input-box:focus-within{ border-color:#00A884; }
+  .inicio-input-box svg{ width:20px; height:20px; stroke:#8696A0; fill:none; stroke-width:1.8; flex-shrink:0; }
+  .inicio-input-box input{
+    flex:1; border:none; outline:none; font-size:14.5px; color:var(--texto); background:transparent;
+  }
+  .aviso-correo-simulado{
+    width:100%; max-width:330px;
+    background:#E7F8EE; border:1px solid #A7F3C0; border-radius:12px;
+    padding:10px 12px; font-size:12.5px; color:#065F46; line-height:1.4;
+    margin-bottom:12px; display:none;
+  }
+  .aviso-correo-simulado.visible{ display:block; }
+  .codigo-verif-box{
+    width:100%; max-width:330px;
+    display:none; flex-direction:column; gap:8px; margin-bottom:14px;
+  }
+  .codigo-verif-box.visible{ display:flex; }
+  .codigo-verif-box input{
+    width:100%; border:1.5px solid #00A884; border-radius:12px;
+    padding:12px 14px; font-size:16px; font-weight:700; letter-spacing:4px;
+    text-align:center; outline:none; color:var(--texto);
+  }
+  .error-verif-txt{
+    font-size:12px; color:#C62828; font-weight:600; min-height:16px; text-align:center;
+  }
+  .inicio-nota-pie{
+    width:100%; max-width:330px; display:flex; align-items:flex-start; gap:8px;
+    font-size:12px; color:var(--texto-sec); line-height:1.4; margin-bottom:20px;
+  }
+  .inicio-nota-pie strong{ color:var(--texto); font-weight:600; }
+  .btn-inicio-sig{
+    width:100%; max-width:230px; border:none; border-radius:26px;
+    padding:13px 20px; background:#009673; color:#fff;
+    font-size:13.5px; font-weight:700; letter-spacing:.4px; cursor:pointer;
+    box-shadow:0 4px 12px rgba(0, 150, 115, .28); transition:transform .12s, background .15s;
+  }
+  .btn-inicio-sig:active{ transform:scale(.96); background:#007D60; }
+
+  /* ================= ENCABEZADOS PRINCIPALES ================= */
+  .titulo-app{
+    padding:12px 16px 4px; font-size:20px; font-weight:700; color:var(--verde);
+    font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .badge-rt-estado{
+    font-size:11px; font-weight:600; padding:3px 8px; border-radius:999px;
+    background:#E7F8EE; color:#008069;
+  }
+  .buscador{
+    margin:6px 14px 8px; background:#F0F2F5; border-radius:22px;
+    display:flex; align-items:center; gap:10px; padding:10px 14px;
+    color:var(--texto-sec); font-size:13.5px; cursor:pointer;
+  }
+  .buscador svg{ width:18px; height:18px; stroke:var(--icono); }
+
+  /* ---------- CONTENIDO ---------- */
+  .pantalla{ flex:1; overflow-y:auto; display:none; flex-direction:column; }
+  .pantalla.activa{ display:flex; }
+  .pagina-titulo{ padding:14px 16px 6px; font-size:20px; font-weight:600; color:var(--texto); }
+
+  /* ---- Chats vacío / banner cifrado ---- */
+  .cifrado-banner{
+    margin:6px 10px 12px; background:#FDF3C6; border-radius:12px;
+    padding:10px 14px; display:flex; gap:10px; align-items:flex-start;
+    font-size:12px; color:#54656F; line-height:1.4;
+  }
+  .cifrado-banner strong{ color:var(--texto-sec); }
+  .vacio{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--texto-sec); text-align:center; padding:24px; gap:8px; }
+  .vacio .lupa{ font-size:44px; opacity:.25; }
+  .vacio p{ font-size:13px; max-width:250px; line-height:1.45; }
+
+  /* ---- FAB ---- */
+  .fab{
+    position:absolute; right:16px; bottom:84px;
+    width:54px; height:54px; border-radius:17px; border:none;
+    background:var(--verde); color:#fff; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 4px 14px rgba(0,0,0,.22); transition:transform .12s;
+  }
+  .fab:active{ transform:scale(.92); }
+  .fab svg{ width:24px; height:24px; fill:#fff; }
+
+  /* ---- Novedades ---- */
+  .seccion-titulo{ padding:6px 16px 4px; font-size:16px; font-weight:600; color:var(--texto); }
+  .estado-item{
+    display:flex; align-items:center; gap:14px; padding:10px 16px; cursor:pointer;
+  }
+  .estado-item:active{ background:#F5F6F6; }
+  .avatar{
+    width:52px; height:52px; border-radius:50%; overflow:hidden; flex-shrink:0;
+    border:2.5px solid var(--verde); padding:2px; background:#fff;
+  }
+  .avatar img{ width:100%; height:100%; object-fit:cover; border-radius:50%; }
+  .avatar.mi-estado{ border:none; padding:0; position:relative; overflow:visible; }
+  .avatar.mi-estado img{ width:52px; height:52px; border-radius:50%; object-fit:cover; }
+  .avatar.mi-estado .mas-estado{
+    position:absolute; right:-2px; bottom:-2px; width:20px; height:20px;
+    border-radius:50%; background:var(--verde); border:2.5px solid #fff;
+    display:flex; align-items:center; justify-content:center;
+    color:#fff; font-size:14px; font-weight:700; line-height:1;
+  }
+  .estado-info{ display:flex; flex-direction:column; gap:2px; }
+  .estado-nombre{ font-size:14.5px; font-weight:500; color:var(--texto); }
+  .estado-hora{ font-size:13px; color:var(--texto-sec); }
+
+  .fab-novedades{
+    position:absolute; right:16px; bottom:84px;
+    display:flex; flex-direction:column; gap:14px; align-items:center;
+  }
+  .fab-novedades .btn-texto{
+    width:42px; height:42px; border-radius:13px; border:none; cursor:pointer;
+    background:#F0F2F5; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 3px 10px rgba(0,0,0,.16); transition:transform .12s;
+  }
+  .fab-novedades .btn-texto svg{ width:19px; height:19px; fill:var(--icono); }
+  .fab-novedades .btn-camara{
+    width:54px; height:54px; border-radius:17px; border:none; cursor:pointer;
+    background:var(--verde); display:flex; align-items:center; justify-content:center;
+    box-shadow:0 4px 14px rgba(0,0,0,.22); transition:transform .12s;
+  }
+  .fab-novedades .btn-camara svg{ width:24px; height:24px; fill:#fff; }
+  .fab-novedades button:active{ transform:scale(.92); }
+
+  /* ---- Comunidades ---- */
+  .comunidad-item{
+    display:flex; align-items:center; gap:14px; padding:12px 16px; cursor:pointer;
+  }
+  .comunidad-item:active{ background:#F5F6F6; }
+  .cuadro-grupo{
+    width:52px; height:52px; border-radius:15px; background:#D1D7DB; position:relative; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; overflow:visible;
+  }
+  .cuadro-grupo .cuadro-grupo-clip{
+    width:100%; height:100%; border-radius:15px; overflow:hidden;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .cuadro-grupo svg{ width:28px; height:28px; fill:#fff; }
+  .cuadro-grupo img{ width:100%; height:100%; object-fit:cover; }
+  .mas-verde{
+    position:absolute; right:-3px; bottom:-3px; width:22px; height:22px;
+    border-radius:50%; background:var(--verde-osc); border:3px solid #fff;
+    display:flex; align-items:center; justify-content:center;
+    font-size:15px; color:#fff; font-weight:700; line-height:1;
+    box-shadow:0 2px 5px rgba(0,0,0,.16);
+  }
+  .comunidad-nombre{ font-size:15px; font-weight:500; color:var(--texto); }
+  .comunidad-desc{ font-size:12.5px; color:var(--texto-sec); margin-top:2px; max-width:250px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  /* ---- Llamadas ---- */
+  .llamadas-hero{ display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px 20px 14px; }
+  .ilustracion-llamadas-bonita{
+    display:flex; align-items:center; justify-content:center; gap:12px; margin-bottom:18px;
+  }
+  .badge-hero-icono{
+    width:60px; height:60px; border-radius:18px;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 6px 16px rgba(0,0,0,.08); overflow:hidden;
+  }
+  .badge-hero-icono.tel{
+    background:#EEF2F6;
+    transform:rotate(-7deg);
+  }
+  .badge-hero-icono.candado{
+    width:66px; height:66px; border-radius:20px;
+    background:#FEF3C7;
+    box-shadow:0 8px 20px rgba(217, 155, 0, .18);
+  }
+  .badge-hero-icono.candado img{
+    width:38px; height:38px; object-fit:contain; display:block;
+  }
+  .badge-hero-icono.corazon{
+    background:#DCFCE7;
+    transform:rotate(7deg);
+  }
+  .badge-hero-icono.corazon img{
+    width:100%; height:100%; object-fit:cover; display:block;
+  }
+  .llamadas-hero h2{ font-size:17.5px; font-weight:600; color:var(--texto); margin-bottom:7px; }
+  .llamadas-hero p{ font-size:13px; color:var(--texto-sec); max-width:265px; line-height:1.45; }
+  .historial-llamadas-lista{
+    padding:0 14px 96px;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+
+  /* ---- Tú ---- */
+  .perfil-header{
+    background:#008069; padding:22px 16px 20px; text-align:center; position:relative;
+  }
+  .perfil-fondo{ position:absolute; inset:0; opacity:.08; font-size:180px; overflow:hidden; display:flex; justify-content:center; pointer-events:none; }
+  .avatar-perfil{
+    width:106px; height:106px; border-radius:50%; margin:0 auto; overflow:hidden;
+    border:3px solid #fff; box-shadow:0 4px 14px rgba(0,0,0,.3);
+  }
+  .avatar-perfil img{ width:100%; height:100%; object-fit:cover; }
+  .bocadillo{
+    display:inline-block; background:#fff; color:#008069; font-size:13px;
+    padding:6px 14px; border-radius:20px; margin-bottom:12px; cursor:pointer;
+  }
+  .nombre-perfil{
+    color:#fff; font-size:21px; font-weight:600; margin-top:10px;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    cursor:pointer; padding:4px 12px; border-radius:12px; transition:background .15s;
+  }
+  .nombre-perfil:active{ background:rgba(255,255,255,.15); }
+  .nombre-perfil .flecha{ font-size:16px; line-height:1; }
+  .reloj-vivo{
+    margin-top:4px; font-size:11.5px; color:rgba(255,255,255,.88);
+    display:inline-flex; align-items:center; gap:6px;
+  }
+  .punto-activo{
+    width:8px; height:8px; border-radius:50%; background:#4CFF88; display:inline-block;
+  }
+  .opciones{ padding:6px 0 20px; }
+  .opcion{
+    display:flex; gap:18px; align-items:flex-start; padding:13px 20px; cursor:pointer;
+  }
+  .opcion:active{ background:#F5F6F6; }
+  .opcion svg{ width:24px; height:24px; stroke:var(--icono); flex-shrink:0; margin-top:2px; }
+  .opcion-texto h3{ font-size:15px; font-weight:500; color:var(--texto); }
+  .opcion-texto p{ font-size:13px; color:var(--texto-sec); margin-top:2px; }
+  .opcion.cerrar-sesion-item svg{ stroke:#C62828; }
+  .opcion.cerrar-sesion-item h3{ color:#C62828; font-weight:600; }
+
+  /* ---------- MODALES ---------- */
+  .modal-fondo{
+    position:fixed; inset:0; background:rgba(0,0,0,.5);
+    display:none; align-items:center; justify-content:center; z-index:220; padding:20px;
+  }
+  .modal-fondo.abierto{ display:flex; }
+  .modal-caja{
+    background:#fff; width:100%; max-width:340px; border-radius:22px; padding:22px;
+    box-shadow:0 10px 28px rgba(0,0,0,.24); max-height:85dvh; overflow-y:auto;
+  }
+  .modal-caja h3{ font-size:17px; color:var(--texto); margin-bottom:10px; font-weight:500; }
+  .modal-caja label{ display:block; font-size:12px; color:var(--texto-sec); margin:10px 0 4px; font-weight:600; }
+  .modal-caja input{
+    width:100%; border:none; border-bottom:2px solid var(--verde-osc);
+    padding:8px 4px; font-size:14.5px; outline:none; color:var(--texto); background:transparent;
+  }
+  .dispositivo-fila{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:10px 0; border-bottom:1px solid var(--linea); font-size:13.5px;
+  }
+  .dispositivo-fila strong{ display:block; color:var(--texto); }
+  .dispositivo-fila span{ font-size:12px; color:var(--texto-sec); }
+  .btn-rojo{
+    background:#FFEAEA; color:#B71C1C; border:none; border-radius:8px;
+    padding:6px 10px; font-size:12px; font-weight:600; cursor:pointer;
+  }
+  .btn-verde-sm{
+    background:var(--verde-suave); color:#00695C; border:none; border-radius:8px;
+    padding:8px 12px; font-size:13px; font-weight:600; cursor:pointer; margin-top:10px; width:100%;
+  }
+  .modal-acciones{
+    display:flex; justify-content:flex-end; gap:16px; margin-top:20px;
+  }
+  .modal-acciones button{
+    background:none; border:none; font-size:14px; font-weight:600;
+    color:#008069; cursor:pointer; padding:6px 10px;
+  }
+
+  .accion-sheet-btn{
+    width:100%;
+    text-align:left;
+    background:#FFF5F5;
+    color:#C62828;
+    border:1px solid #FFCDD2;
+    border-radius:12px;
+    padding:12px 16px;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+    margin-top:8px;
+  }
+  .accion-sheet-btn:active{ background:#FFEBEE; }
+
+  .opcion-estilo-item{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:11px 12px; border-radius:12px; border:1px solid var(--linea);
+    margin-top:8px; cursor:pointer; font-size:13.5px; font-weight:500;
+  }
+  .opcion-estilo-item:active{ background:#F5F6F6; }
+
+  .selector-llamada-fila{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:10px 6px; border-bottom:1px solid var(--linea);
+  }
+  .selector-llamada-fila strong{ display:block; font-size:14px; color:var(--texto); }
+  .selector-llamada-fila small{ font-size:12px; color:var(--texto-sec); }
+  .btns-llamar-rapido{ display:flex; gap:8px; }
+  .btn-llamar-tipo{
+    border:none; border-radius:10px; padding:7px 10px; font-size:12px; font-weight:600;
+    cursor:pointer; background:var(--verde-suave); color:#00695C;
+  }
+
+  /* ---------- PANTALLAS SUPERPUESTAS ---------- */
+  .vista-privacidad{
+    position:fixed; inset:0; background:#fff; z-index:90;
+    display:none; flex-direction:column; overflow-y:auto;
+  }
+  .vista-privacidad.abierta{ display:flex; }
+  .vista-nivel-2{ z-index:95; }
+  .vista-nivel-3{ z-index:105; }
+  .topbar-priv{
+    display:flex; align-items:center; gap:10px; padding:10px 12px;
+    border-bottom:1px solid var(--linea); position:sticky; top:0; background:#fff; z-index:10;
+    width:100%;
+  }
+  .topbar-priv button.btn-volver{
+    background:none; border:none; font-size:20px; color:var(--texto); cursor:pointer; padding:2px 4px; flex-shrink:0;
+  }
+  .topbar-priv h2{ font-size:16px; font-weight:600; color:var(--texto); line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .topbar-priv .sub-conteo{ font-size:11px; color:var(--texto-sec); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:210px; }
+
+  .iconos-cabecera-chat{
+    margin-left:auto;
+    display:flex;
+    align-items:center;
+    gap:4px;
+    position:relative;
+    flex-shrink:0;
+  }
+  .btn-icono-cabecera{
+    background:none;
+    border:none;
+    color:var(--texto);
+    cursor:pointer;
+    padding:6px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-shrink:0;
+  }
+  .btn-icono-cabecera:active{ background:#F0F2F5; }
+  .btn-icono-cabecera svg{ width:20px; height:20px; fill:currentColor; }
+
+  .btn-gif-pill{
+    border:1.5px solid var(--icono);
+    color:var(--icono);
+    background:transparent;
+    border-radius:6px;
+    padding:1px 5px;
+    font-size:10.5px;
+    font-weight:800;
+    letter-spacing:.3px;
+    cursor:pointer;
+    flex-shrink:0;
+    line-height:1.25;
+  }
+  .btn-gif-pill:active{ background:#F0F2F5; }
+
+  .menu-desplegable-chat{
+    position:fixed;
+    top:50px;
+    right:10px;
+    background:#fff;
+    border-radius:16px;
+    box-shadow:0 8px 26px rgba(0,0,0,.22);
+    padding:8px 0;
+    min-width:210px;
+    z-index:115;
+    display:none;
+    flex-direction:column;
+  }
+  .menu-desplegable-chat.abierto{ display:flex; }
+  .menu-desplegable-item{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding:11px 18px;
+    font-size:14px;
+    font-weight:500;
+    color:var(--texto);
+    cursor:pointer;
+  }
+  .menu-desplegable-item:active{ background:#F5F6F6; }
+  .menu-desplegable-item.peligro{ color:#C62828; }
+  .menu-separador{ height:1px; background:var(--linea); margin:4px 0; }
+
+  .acciones-contactos-lista{
+    padding:8px 12px 4px;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+  .accion-contacto{
+    display:flex; align-items:center; gap:14px; padding:10px 10px;
+    border-radius:14px; cursor:pointer; transition:background .15s, transform .1s;
+  }
+  .accion-contacto:active{ background:#F0F4F3; transform:scale(.99); }
+  .circulo-verde-icon{
+    width:44px; height:44px; border-radius:50%;
+    background:linear-gradient(135deg, #25D366 0%, #00A884 100%);
+    color:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0;
+    box-shadow:0 3px 8px rgba(0, 168, 132, .25);
+  }
+  .circulo-verde-icon svg{
+    width:22px; height:22px; fill:#fff;
+  }
+  .accion-contacto-texto{
+    display:flex; flex-direction:column;
+  }
+  .accion-contacto-texto span{
+    font-size:15px; font-weight:600; color:var(--texto);
+  }
+  .accion-contacto-texto small{
+    font-size:12px; color:var(--texto-sec); margin-top:1px;
+  }
+
+  .contacto-fila{
+    display:flex; align-items:center; gap:14px; padding:10px 16px; cursor:pointer;
+    transition:background .12s;
+  }
+  .contacto-fila:active, .contacto-fila.seleccionado-press{ background:#E7F8EE; }
+  .contacto-avatar{
+    width:44px; height:44px; border-radius:50%;
+    background:linear-gradient(145deg, #25D366 0%, #008069 100%);
+    color:#fff; display:flex; align-items:center; justify-content:center;
+    font-weight:600; font-size:15px; flex-shrink:0; overflow:hidden;
+    box-shadow:0 2px 6px rgba(0, 128, 105, .22);
+  }
+  .contacto-avatar svg{
+    width:22px; height:22px; fill:#fff;
+  }
+  .contacto-info{ flex:1; min-width:0; }
+  .contacto-info strong{ display:block; font-size:15px; font-weight:500; color:var(--texto); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .contacto-info span{ display:block; font-size:12.5px; color:var(--texto-sec); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  /* ---- Sala de Chat y Mensajes ---- */
+  .sala-mensajes{
+    flex:1;
+    overflow-y:auto;
+    padding:12px 14px 18px;
+    background-color:#EFEAE2;
+    background-image:radial-gradient(rgba(84,101,111,.12) 1px, transparent 1px);
+    background-size:18px 18px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    transition:background-color .2s ease;
+  }
+  .pill-hoy{
+    align-self:center;
+    background:#fff;
+    color:var(--texto-sec);
+    font-size:11.5px;
+    font-weight:600;
+    padding:4px 12px;
+    border-radius:8px;
+    box-shadow:0 1px 2px rgba(0,0,0,.08);
+    margin-bottom:4px;
+  }
+  .aviso-cifrado-chat{
+    background:#FDF3C6;
+    color:#54656F;
+    font-size:11.5px;
+    line-height:1.4;
+    text-align:center;
+    padding:9px 14px;
+    border-radius:10px;
+    margin:0 auto 6px;
+    max-width:300px;
+    box-shadow:0 1px 2px rgba(0,0,0,.06);
+  }
+  .burbuja-mensaje{
+    max-width:82%;
+    padding:8px 12px;
+    border-radius:12px;
+    background:#D9FDD3;
+    align-self:flex-end;
+    box-shadow:0 1px 2px rgba(0,0,0,.08);
+    cursor:pointer;
+    transition:transform .1s, background .15s;
+  }
+  .burbuja-mensaje.entrante{
+    background:#FFFFFF;
+    align-self:flex-start;
+  }
+  .burbuja-mensaje:active, .burbuja-mensaje.marcada{
+    background:#B8F3B0;
+    transform:scale(.98);
+  }
+  .burbuja-mensaje p{
+    font-size:14.5px;
+    color:var(--texto);
+    word-break:break-word;
+  }
+  .burbuja-mensaje audio{
+    display:block;
+    width:215px;
+    max-width:100%;
+    height:34px;
+    margin-top:4px;
+  }
+  .burbuja-mensaje span{
+    display:block;
+    text-align:right;
+    font-size:10.5px;
+    color:var(--texto-sec);
+    margin-top:3px;
+  }
+
+  .banner-grabando-audio{
+    display:none;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin:0 12px 6px;
+    padding:8px 14px;
+    border-radius:999px;
+    background:#FFF3F3;
+    border:1px solid #FFCDD2;
+    color:#C62828;
+    font-size:12.5px;
+    font-weight:600;
+  }
+  .banner-grabando-audio.activa{
+    display:flex;
+  }
+  .btn-detener-audio{
+    border:none;
+    border-radius:999px;
+    background:#E53935;
+    color:#fff;
+    padding:5px 12px;
+    font-size:12px;
+    font-weight:700;
+    cursor:pointer;
+  }
+
+  .tarjeta-llamada-perdida{
+    align-self:flex-end;
+    width:236px;
+    background:#D9FDD3;
+    border-radius:14px;
+    overflow:hidden;
+    box-shadow:0 1px 3px rgba(0,0,0,.1);
+  }
+  .tarjeta-llamada-top{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:10px 12px 6px;
+  }
+  .circulo-llamada-icono{
+    width:36px; height:36px; border-radius:50%;
+    background:#fff;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--texto); flex-shrink:0;
+  }
+  .tarjeta-llamada-info strong{ display:block; font-size:13.5px; color:var(--texto); }
+  .tarjeta-llamada-info small{ display:block; font-size:12px; color:var(--texto-sec); }
+  .tarjeta-llamada-hora{
+    text-align:right; font-size:10.5px; color:var(--texto-sec); padding:0 12px 8px;
+  }
+  .tarjeta-llamada-accion{
+    border-top:1px solid rgba(0,0,0,.08);
+    padding:10px;
+    text-align:center;
+    font-size:13.5px;
+    font-weight:600;
+    color:#008069;
+    cursor:pointer;
+  }
+  .tarjeta-llamada-accion:active{ background:rgba(0,128,105,.08); }
+
+  .barra-enviar-mensaje{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:8px 12px 12px;
+    background:transparent;
+    width:100%;
+  }
+  .capsula-input-chat{
+    flex:1;
+    min-width:0;
+    display:flex;
+    align-items:center;
+    gap:7px;
+    background:#fff;
+    border-radius:26px;
+    padding:6px 10px;
+    box-shadow:0 2px 6px rgba(0,0,0,.08);
+  }
+  .capsula-input-chat input{
+    flex:1;
+    min-width:0;
+    border:none;
+    background:transparent;
+    font-size:14.5px;
+    outline:none;
+    color:var(--texto);
+    padding:4px 0;
+  }
+  .btn-camara-inline{
+    width:28px;
+    height:28px;
+    border:none;
+    background:#F0F2F5;
+    color:var(--icono);
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    flex-shrink:0;
+  }
+  .btn-camara-inline:active{ background:#E2E6EA; }
+  .btn-camara-inline svg{ width:16px; height:16px; fill:currentColor; }
+
+  .btn-micro-chat{
+    width:46px;
+    height:46px;
+    border-radius:50%;
+    border:none;
+    background:linear-gradient(145deg, #25D366 0%, #008069 100%);
+    color:#fff;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    box-shadow:0 3px 10px rgba(0, 128, 105, .28);
+    flex-shrink:0;
+    transition:transform .12s;
+  }
+  .btn-micro-chat.grabando{
+    background:#E53935;
+    box-shadow:0 3px 12px rgba(229, 57, 53, .45);
+  }
+  .btn-micro-chat:active{ transform:scale(.94); }
+  .btn-micro-chat svg{
+    width:22px; height:22px; fill:#fff;
+  }
+
+  /* ================= PANTALLA DE VIDEOLLAMADA ACTIVA ================= */
+  .vista-videollamada{
+    position:fixed; inset:0; background:#121517; z-index:140;
+    display:none; flex-direction:column; justify-content:space-between;
+    padding:18px 16px 24px; color:#fff; overflow:hidden;
+  }
+  .vista-videollamada.abierta{ display:flex; }
+  .video-feed-bg{
+    position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0;
+    transition:filter .25s ease;
+  }
+  .video-remoto-pip{
+    position:absolute; right:16px; bottom:104px; width:108px; height:152px;
+    border-radius:16px; object-fit:cover; z-index:2;
+    border:2px solid rgba(255,255,255,.75); box-shadow:0 6px 18px rgba(0,0,0,.45);
+    background:#1f2428;
+  }
+  .video-overlay-gradiente{
+    position:absolute; inset:0;
+    background:linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,.15) 45%, rgba(0,0,0,.55) 100%);
+    z-index:1; pointer-events:none;
+  }
+  .llamada-top-bar{
+    position:relative; z-index:3;
+    display:flex; justify-content:space-between; align-items:flex-start;
+  }
+  .llamada-btn-redondo-osc{
+    width:44px; height:44px; border-radius:50%; border:none;
+    background:rgba(34, 39, 43, .78); color:#fff;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+  .llamada-btn-redondo-osc.activo-estado{
+    background:#fff; color:#111B21;
+  }
+  .llamada-btn-redondo-osc svg{ width:22px; height:22px; fill:currentColor; }
+  .llamada-centro-titulo{
+    text-align:center; padding-top:4px;
+  }
+  .llamada-centro-titulo p{ font-size:12.5px; color:rgba(255,255,255,.88); }
+  .cronometro-llamada{
+    font-size:17px; font-weight:700; color:#fff; margin-top:4px; letter-spacing:.6px;
+  }
+  .estado-rt-llamada{
+    font-size:11.5px; color:#86EFAC; margin-top:3px; font-weight:600;
+  }
+  .llamada-controles-der{
+    display:flex; flex-direction:column; gap:14px;
+  }
+  .llamada-dock-inferior{
+    position:relative; z-index:3;
+    background:rgba(28, 32, 36, .88);
+    backdrop-filter:blur(8px);
+    border-radius:28px;
+    padding:14px 20px;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+  }
+  .btn-control-llamada{
+    width:48px; height:48px; border-radius:50%; border:none;
+    background:rgba(255,255,255,.12); color:#fff;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+  .btn-control-llamada.activo-estado{
+    background:#fff; color:#111B21;
+  }
+  .btn-control-llamada svg{ width:21px; height:21px; fill:currentColor; }
+  .btn-colgar-rojo{
+    width:52px; height:52px; border-radius:50%; border:none;
+    background:#E53935; color:#fff;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    box-shadow:0 4px 12px rgba(229, 57, 53, .45);
+  }
+  .btn-colgar-rojo svg{ width:24px; height:24px; fill:#fff; }
+
+  /* ================= PANTALLA DE LLAMADA COMÚN (VOZ) ================= */
+  .vista-llamada-voz{
+    position:fixed; inset:0; z-index:140;
+    background-color:#151D1A;
+    background-image:radial-gradient(rgba(255,255,255,.05) 1px, transparent 1px);
+    background-size:20px 20px;
+    display:none; flex-direction:column; justify-content:space-between;
+    padding:18px 16px 24px; color:#fff;
+  }
+  .vista-llamada-voz.abierta{ display:flex; }
+  .voz-avatar-centro{
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px;
+  }
+  .voz-avatar-circulo{
+    width:184px; height:184px; border-radius:50%; overflow:hidden;
+    background:linear-gradient(145deg, #25D366 0%, #008069 100%);
+    display:flex; align-items:center; justify-content:center;
+    font-size:64px; font-weight:700; color:#fff;
+    box-shadow:0 10px 28px rgba(0,0,0,.45);
+  }
+  .voz-grid-controles{
+    background:#202724;
+    border-radius:26px;
+    padding:20px 16px;
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:18px 10px;
+    justify-items:center;
+  }
+  .voz-item-control{
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    font-size:12px; color:rgba(255,255,255,.88); cursor:pointer;
+  }
+  .voz-item-control .circulo-btn{
+    width:52px; height:52px; border-radius:50%;
+    background:rgba(255,255,255,.1);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .voz-item-control.activo .circulo-btn{
+    background:#fff; color:#111B21;
+  }
+  .voz-item-control.colgar .circulo-btn{
+    background:#E53935; color:#fff;
+  }
+  .voz-item-control svg{ width:22px; height:22px; fill:currentColor; }
+
+  /* Panel Adjuntar */
+  .panel-adjuntar{
+    position:fixed;
+    left:0; right:0; bottom:0;
+    background:#fff;
+    border-radius:22px 22px 0 0;
+    box-shadow:0 -6px 24px rgba(0,0,0,.18);
+    padding:12px 16px 24px;
+    z-index:120;
+    display:none;
+    flex-direction:column;
+  }
+  .panel-adjuntar.abierto{ display:flex; }
+  .tirador-panel{
+    width:38px; height:4px; border-radius:4px; background:#D1D7DB; margin:0 auto 14px;
+  }
+  .grid-adjuntos{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:16px 10px;
+  }
+  .item-adjunto{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+    cursor:pointer;
+    position:relative;
+  }
+  .circulo-adjunto{
+    width:50px; height:50px; border-radius:50%;
+    border:1.5px solid #E9EDEF;
+    display:flex; align-items:center; justify-content:center;
+    font-size:21px; background:#fff;
+  }
+  .item-adjunto span{
+    font-size:11.5px; color:var(--texto); text-align:center;
+  }
+  .badge-nuevo-adj{
+    position:absolute;
+    top:-6px;
+    right:4px;
+    background:#25D366;
+    color:#003314;
+    font-size:10px;
+    font-weight:700;
+    padding:2px 6px;
+    border-radius:10px;
+  }
+
+  /* Panel Stickers / GIFs */
+  .panel-stickers{
+    background:#fff;
+    border-top:1px solid var(--linea);
+    padding:10px 14px 14px;
+    display:none;
+    flex-direction:column;
+    gap:10px;
+  }
+  .panel-stickers.abierto{ display:flex; }
+  .barra-tabs-sticker{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    font-size:12.5px;
+    color:var(--texto-sec);
+  }
+  .grid-stickers{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:10px;
+  }
+  .sticker-card{
+    background:#F5F6F6;
+    border-radius:12px;
+    padding:10px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    cursor:pointer;
+    font-size:26px;
+  }
+  .sticker-card small{ font-size:11px; color:var(--texto-sec); }
+
+  /* Pantalla Cámara */
+  .vista-camara{
+    position:fixed; inset:0; background:#000; z-index:125;
+    display:none; flex-direction:column; justify-content:space-between; padding:18px;
+    color:#fff;
+  }
+  .vista-camara.abierta{ display:flex; }
+  .camara-top{ display:flex; justify-content:space-between; align-items:center; z-index:2; position:relative; }
+  .camara-top button{ background:rgba(0,0,0,.45); border:none; color:#fff; width:38px; height:38px; border-radius:50%; font-size:18px; cursor:pointer; }
+  .camara-centro{
+    flex:1; margin:16px 0; border-radius:18px; position:relative; overflow:hidden;
+    background:linear-gradient(160deg, #1b1817 0%, #3d2224 55%, #161414 100%);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px;
+  }
+  .camara-centro video{
+    position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:none;
+  }
+  .camara-disparador{
+    width:70px; height:70px; border-radius:50%; border:4px solid #fff;
+    background:rgba(255,255,255,.25); margin:0 auto 14px; cursor:pointer;
+  }
+  .camara-modos{
+    display:flex; justify-content:center; gap:24px; font-size:13.5px; font-weight:600; color:rgba(255,255,255,.7);
+  }
+  .camara-modos span.activo{ color:#fff; background:rgba(255,255,255,.18); padding:4px 12px; border-radius:14px; }
+
+  /* ---- Pantalla Nuevo Contacto (por correo) ---- */
+  .form-nuevo-contacto{
+    padding:18px 20px 100px;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+  }
+  .campo-fila-icon{
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  .campo-fila-icon .icono-campo{
+    width:24px;
+    color:var(--icono);
+    display:flex;
+    justify-content:center;
+    flex-shrink:0;
+    font-size:18px;
+  }
+  .campo-fila-icon .icono-campo svg{
+    width:21px; height:21px; stroke:var(--icono); fill:none; stroke-width:1.8;
+  }
+  .caja-input-outline{
+    flex:1;
+    border:1.5px solid #C4C9CC;
+    border-radius:10px;
+    padding:11px 14px;
+    position:relative;
+    background:#fff;
+    transition:border-color .15s;
+  }
+  .caja-input-outline:focus-within{
+    border-color:var(--verde-osc);
+  }
+  .caja-input-outline input, .caja-input-outline select{
+    width:100%;
+    border:none;
+    outline:none;
+    font-size:15px;
+    color:var(--texto);
+    background:transparent;
+  }
+  .etiqueta-flotante{
+    position:absolute;
+    top:-9px;
+    left:10px;
+    background:#fff;
+    padding:0 5px;
+    font-size:11.5px;
+    color:var(--texto-sec);
+  }
+  .fila-sincronizar{
+    display:flex;
+    align-items:flex-start;
+    gap:14px;
+    padding:8px 0;
+    cursor:pointer;
+  }
+  .fila-sincronizar-texto{
+    flex:1;
+  }
+  .fila-sincronizar-texto h4{
+    font-size:15px;
+    font-weight:500;
+    color:var(--texto);
+  }
+  .fila-sincronizar-texto p{
+    font-size:12.5px;
+    color:var(--texto-sec);
+    margin-top:3px;
+    line-height:1.4;
+  }
+  .pie-fijo-boton{
+    position:sticky;
+    bottom:0;
+    background:#fff;
+    padding:14px 20px 20px;
+    margin-top:auto;
+  }
+  .btn-guardar-pill{
+    width:100%;
+    border:none;
+    border-radius:24px;
+    padding:12px;
+    font-size:14.5px;
+    font-weight:600;
+    background:#E9EDEF;
+    color:#8696A0;
+    cursor:not-allowed;
+    transition:background .2s, color .2s;
+  }
+  .btn-guardar-pill.listo{
+    background:var(--verde-osc);
+    color:#fff;
+    cursor:pointer;
+  }
+
+  /* ---- Pantalla Nuevo Grupo ---- */
+  .buscador-grupo-barra{
+    margin:10px 14px;
+    background:#F0F2F5;
+    border-radius:24px;
+    display:flex;
+    align-items:center;
+    padding:6px 12px;
+    gap:10px;
+  }
+  .buscador-grupo-barra button{
+    background:none; border:none; font-size:19px; color:var(--texto); cursor:pointer; padding:4px;
+  }
+  .buscador-grupo-barra input{
+    flex:1; border:none; background:transparent; outline:none; font-size:14.5px; color:var(--texto);
+  }
+  .chips-seleccionados{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    padding:4px 16px 10px;
+  }
+  .chip-usuario{
+    background:var(--verde-suave);
+    color:#00695C;
+    border-radius:16px;
+    padding:5px 10px;
+    font-size:12.5px;
+    font-weight:600;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    cursor:pointer;
+  }
+  .grupo-contacto-item{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:11px 18px;
+    border-bottom:1px solid #F5F6F6;
+    cursor:pointer;
+  }
+  .grupo-contacto-item:active{ background:#F5F6F6; }
+  .check-circulo{
+    width:22px; height:22px; border-radius:50%;
+    border:2px solid #8696A0;
+    display:flex; align-items:center; justify-content:center;
+    color:#fff; font-size:13px; font-weight:700;
+  }
+  .grupo-contacto-item.seleccionado .check-circulo{
+    background:var(--verde-osc);
+    border-color:var(--verde-osc);
+  }
+
+  /* ---- Pantalla Nueva Comunidad ---- */
+  .banner-ejemplos{
+    text-align:center;
+    padding:11px 16px;
+    border-bottom:1px solid var(--linea);
+    font-size:13.5px;
+    color:var(--texto-sec);
+  }
+  .banner-ejemplos span{
+    color:var(--verde-osc);
+    font-weight:600;
+    cursor:pointer;
+  }
+  .comunidad-form-body{
+    padding:22px 20px 90px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:18px;
+  }
+  .comunidad-icono-box{
+    width:110px;
+    height:110px;
+    border-radius:26px;
+    background:#D1D7DB;
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    overflow:visible;
+  }
+  .comunidad-icono-box svg.grupo-svg{
+    width:60px; height:60px; fill:#fff;
+  }
+  .comunidad-icono-box img{
+    width:100%; height:100%; object-fit:cover; border-radius:26px;
+  }
+  .badge-cambiar-foto{
+    position:absolute;
+    right:-4px;
+    bottom:-4px;
+    width:32px;
+    height:32px;
+    border-radius:50%;
+    background:var(--verde-osc);
+    border:3px solid #fff;
+    color:#fff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:14px;
+    font-weight:700;
+  }
+  .cambiar-foto-label{
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--texto-sec);
+    margin-top:-8px;
+    cursor:pointer;
+  }
+  .campo-comunidad-wrap{
+    width:100%;
+  }
+  .caja-verde-outline{
+    width:100%;
+    border:2px solid var(--verde-osc);
+    border-radius:10px;
+    padding:11px 14px;
+    position:relative;
+  }
+  .caja-verde-outline .etiqueta-flotante{
+    color:var(--verde-osc);
+    font-weight:600;
+  }
+  .caja-verde-outline input{
+    width:100%; border:none; outline:none; font-size:15px; color:var(--texto);
+  }
+  .caja-desc-comunidad{
+    width:100%;
+    border:1.5px solid #C4C9CC;
+    border-radius:10px;
+    padding:11px 14px;
+  }
+  .caja-desc-comunidad textarea{
+    width:100%;
+    border:none;
+    outline:none;
+    resize:none;
+    font-size:14px;
+    color:var(--texto);
+    line-height:1.45;
+    min-height:84px;
+  }
+  .contador-caracteres{
+    text-align:right;
+    font-size:11.5px;
+    color:var(--texto-sec);
+    margin-top:4px;
+  }
+  .fab-siguiente-comunidad{
+    position:fixed;
+    right:20px;
+    bottom:24px;
+    width:54px;
+    height:54px;
+    border-radius:16px;
+    border:none;
+    background:var(--verde-osc);
+    color:#fff;
+    font-size:22px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    box-shadow:0 4px 14px rgba(0,0,0,.22);
+    cursor:pointer;
+    z-index:98;
+  }
+  .fab-siguiente-comunidad:active{ transform:scale(.93); }
+
+  /* ---- Privacidad ---- */
+  .priv-seccion-label{
+    padding:14px 20px 6px; font-size:12.5px; font-weight:600; color:var(--texto-sec);
+  }
+  .priv-fila{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:13px 20px; cursor:pointer; gap:12px;
+  }
+  .priv-fila:active{ background:#F5F6F6; }
+  .priv-fila-texto h4{ font-size:15px; font-weight:500; color:var(--texto); }
+  .priv-fila-texto p{ font-size:13px; color:var(--texto-sec); margin-top:2px; }
+  .radio-opcion{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:13px 20px; cursor:pointer; font-size:15px; color:var(--texto);
+  }
+  .radio-opcion:active{ background:#F5F6F6; }
+  .radio-circulo{
+    width:20px; height:20px; border-radius:50%; border:2px solid var(--icono);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .radio-opcion.activa .radio-circulo{ border-color:var(--verde-osc); }
+  .radio-opcion.activa .radio-circulo::after{
+    content:''; width:10px; height:10px; border-radius:50%; background:var(--verde-osc);
+  }
+  .switch-toggle{
+    width:44px; height:24px; border-radius:12px; background:#CFD9DE;
+    position:relative; transition:background .2s; flex-shrink:0;
+  }
+  .switch-toggle.activo{ background:var(--verde-osc); }
+  .switch-toggle::after{
+    content:''; width:18px; height:18px; border-radius:50%; background:#fff;
+    position:absolute; top:3px; left:3px; transition:transform .2s;
+    box-shadow:0 1px 3px rgba(0,0,0,.25);
+  }
+  .switch-toggle.activo::after{ transform:translateX(20px); }
+  .priv-nota{
+    padding:12px 20px; font-size:12.5px; color:var(--texto-sec); line-height:1.45;
+  }
+  .priv-divisor{ height:1px; background:var(--linea); margin:8px 0; }
+
+  /* ---------- BARRA INFERIOR ---------- */
+  .navbar{
+    display:flex; background:#fff; border-top:1px solid var(--linea);
+    padding:8px 4px 10px; position:relative;
+  }
+  .nav-item{
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:3px;
+    color:var(--icono); font-size:11.5px; cursor:pointer; padding-top:4px;
+    position:relative;
+  }
+  .nav-item svg{ width:23px; height:23px; stroke:currentColor; fill:none; stroke-width:1.8; }
+  .nav-item.activa{ color:var(--verde-osc); font-weight:600; }
+  .nav-item.activa::before{
+    content:''; position:absolute; top:0px; width:56px; height:29px;
+    background:var(--verde-suave); border-radius:15px; z-index:0;
+  }
+  .nav-item .contenido{ position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .nav-avatar{
+    width:25px; height:25px; border-radius:50%; overflow:hidden;
+    border:2px solid var(--icono);
+  }
+  .nav-item.activa .nav-avatar{ border-color:var(--verde-osc); }
+  .nav-avatar img{ width:100%; height:100%; object-fit:cover; }
+  .punto-verde{
+    position:absolute; top:3px; right:calc(50% - 22px); width:10px; height:10px;
+    background:var(--verde); border-radius:50%; z-index:2;
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= PANTALLA DE INICIO + VERIFICACIÓN POR CORREO ================= -->
+<div class="pantalla-inicio-registro" id="pantalla-inicio-registro">
+  <div class="inicio-avatar-wrap" id="inicio-avatar-wrap" title="Subir foto de perfil">
+    <div class="inicio-avatar-gris-box" id="inicio-avatar-gris-box">
+      <svg viewBox="0 0 120 120" fill="none">
+        <circle cx="60" cy="44" r="22" fill="#9DA3AE"/>
+        <path d="M20 106c2-22 18-35 40-35s38 13 40 35" fill="#9DA3AE"/>
+      </svg>
+      <img id="inicio-avatar-img" src="" alt="Foto de perfil">
+    </div>
+    <div class="inicio-cam-badge">
+      <svg viewBox="0 0 24 24"><path d="M9 3L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2h-3.17L15 3H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+    </div>
+  </div>
+  <input type="file" id="inicio-input-foto" accept="image/*" style="display:none;">
+  <div class="inicio-subir-foto" id="inicio-btn-subir-foto">Subir foto de perfil desde galería</div>
+
+  <h1 class="inicio-titulo">Ingrese tu correo electrónico</h1>
+  <p class="inicio-desc">Te enviaremos un código de verificación a tu correo electrónico para conectar y confirmar tu acceso al chat.</p>
+
+  <div class="inicio-input-box">
+    <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+    <input type="email" id="inicio-input-correo" placeholder="ejemplo@correo.com" autocomplete="email">
+  </div>
+
+  <div class="aviso-correo-simulado" id="aviso-correo-simulado">
+    📩 Mensaje enviado a <strong id="correo-destino-txt"></strong><br>
+    Tu código de verificación es: <strong id="codigo-generado-txt" style="font-size:15px;letter-spacing:2px;">------</strong>
+  </div>
+
+  <div class="codigo-verif-box" id="codigo-verif-box">
+    <input type="text" id="input-codigo-verif" maxlength="6" inputmode="numeric" placeholder="Código de 6 dígitos">
+    <div class="error-verif-txt" id="error-verif-txt"></div>
+  </div>
+
+  <div class="inicio-nota-pie">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#667781" stroke-width="2" style="flex-shrink:0;margin-top:2px;"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+    <span>Tu acceso respeta tu configuración de <strong>Privacidad</strong> y conecta tus contactos por correo en tiempo real.</span>
+  </div>
+
+  <button class="btn-inicio-sig" id="btn-inicio-sig">ENVIAR CÓDIGO</button>
+</div>
+
+<div class="telefono">
+
+  <!-- ================= CHATS ================= -->
+  <div class="pantalla activa" id="pantalla-chats">
+    <div class="titulo-app">
+      <span>WhatsApp</span>
+      <span class="badge-rt-estado" id="badge-rt-estado">● Tiempo real</span>
+    </div>
+    <div class="buscador">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span>Preguntar a Meta AI o buscar</span>
+    </div>
+    <div class="cifrado-banner">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8696A0" stroke-width="1.8" style="flex-shrink:0;margin-top:1px"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      <div><strong>Tus mensajes personales están cifrados de extremo a extremo.</strong><br>Audio, llamadas y videollamadas sincronizados en tiempo real.</div>
+    </div>
+    <div id="lista-chats-activos"></div>
+    <div class="vacio" id="vacio-chats">
+      <div class="lupa">🔍</div>
+      <p>Aquí aparecerán tus conversaciones cuando empieces a chatear.</p>
+    </div>
+    <button class="fab" id="btn-abrir-contactos" title="Contactos">
+      <svg viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg>
+    </button>
+  </div>
+
+  <!-- ================= NOVEDADES ================= -->
+  <div class="pantalla" id="pantalla-novedades">
+    <div class="pagina-titulo">Novedades</div>
+    <div class="seccion-titulo">Estados</div>
+    <div class="estado-item" id="item-mi-estado">
+      <div class="avatar mi-estado">
+        <img class="foto-usuario-sync" src="https://i.pravatar.cc/120?img=12" alt="Mi estado">
+        <span class="mas-estado">+</span>
+      </div>
+      <div class="estado-info">
+        <div class="estado-nombre">Mi estado</div>
+        <div class="estado-hora" id="subtexto-priv-estado">Privacidad: Mis contactos</div>
+      </div>
+    </div>
+
+    <div class="vacio">
+      <p>No hay actualizaciones recientes de tus contactos.</p>
+    </div>
+
+    <div class="fab-novedades">
+      <button class="btn-texto" title="Estado de texto">
+        <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1.003 1.003 0 0 0 0-1.42l-2.34-2.34a1.003 1.003 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z"/></svg>
+      </button>
+      <button class="btn-camara" title="Subir foto o video">
+        <svg viewBox="0 0 24 24"><path d="M9 3L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2h-3.17L15 3H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= COMUNIDADES ================= -->
+  <div class="pantalla" id="pantalla-comunidades">
+    <div class="pagina-titulo">Comunidades</div>
+    <div class="comunidad-item" id="btn-tab-nueva-comunidad">
+      <div class="cuadro-grupo">
+        <div class="cuadro-grupo-clip">
+          <svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3.5"/><path d="M1.5 19c0-3 3-5 6.5-5s6.5 2 6.5 5z"/><circle cx="16.5" cy="8" r="2.8"/><path d="M14.5 13.6c3 .4 5.5 2 5.5 4.4h-6"/></svg>
+        </div>
+        <span class="mas-verde">+</span>
+      </div>
+      <div class="comunidad-nombre">Nueva comunidad</div>
+    </div>
+    <div id="lista-comunidades-creadas"></div>
+    <div class="vacio" id="vacio-comunidades">
+      <div class="lupa">👥</div>
+      <p>Crea una comunidad para organizar tus grupos y enviar avisos.</p>
+    </div>
+  </div>
+
+  <!-- ================= LLAMADAS ================= -->
+  <div class="pantalla" id="pantalla-llamadas">
+    <div class="pagina-titulo">Llamadas</div>
+    <div class="llamadas-hero">
+      <div class="ilustracion-llamadas-bonita">
+        <div class="badge-hero-icono tel">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+            <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z" fill="#3B4A54"/>
+          </svg>
+        </div>
+
+        <div class="badge-hero-icono candado">
+          <img
+            src="https://em-content.zobj.net/source/whatsapp/224/lock_1f512.png"
+            alt="Candado"
+            onerror="this.outerHTML='<span style=&quot;font-size:30px;line-height:1;&quot;>🔒</span>';"
+          >
+        </div>
+
+        <div class="badge-hero-icono corazon">
+          <img
+            src="https://www.infobae.com/resizer/v2/4MD2IOSULFA4FLQFDG5A42ZUV4.png?auth=8c0f2b7f47c00efb8041fd4f249b1f46e354e06fcb9bf5ebe45651458d1bb0c8&smart=true&width=350&height=350&quality=85"
+            alt="Corazón"
+            onerror="this.outerHTML='<span style=&quot;font-size:30px;line-height:1;&quot;>💚</span>';"
+          >
+        </div>
+      </div>
+
+      <h2>Realiza llamadas privadas</h2>
+      <p>Llamadas y videollamadas en tiempo real con contador de minutos y temporada.</p>
+    </div>
+
+    <div class="historial-llamadas-lista" id="historial-llamadas-lista"></div>
+
+    <button class="fab" id="btn-nueva-llamada-fab" title="Nueva llamada">
+      <svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>
+    </button>
+  </div>
+
+  <!-- ================= TÚ ================= -->
+  <div class="pantalla" id="pantalla-tu">
+    <div class="perfil-header">
+      <div class="perfil-fondo">✆✉☎✁✆</div>
+      <span class="bocadillo" id="bocadillo-estado" title="Cambiar estado">Me siento…</span>
+      <div class="avatar-perfil"><img class="foto-usuario-sync" id="avatar-perfil-tu" src="https://i.pravatar.cc/240?img=12" alt="Perfil"></div>
+      <div>
+        <div class="nombre-perfil" id="btn-editar-nombre" title="Cambiar nombre">
+          <span id="texto-nombre">JaviB</span> <span class="flecha">⌄</span>
+        </div>
+      </div>
+      <div class="reloj-vivo" id="reloj-vivo-box">
+        <span class="punto-activo" id="punto-en-linea"></span>
+        <span id="texto-en-linea-estado">En línea · <span id="reloj-tiempo">--:--:--</span></span>
+      </div>
+    </div>
+    <div class="opciones">
+      <div class="opcion" id="btn-dispositivos">
+        <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="13" height="10" rx="2"/><rect x="7" y="10" width="13" height="10" rx="2"/></svg>
+        <div class="opcion-texto">
+          <h3>Dispositivos vinculados</h3>
+          <p id="resumen-dispositivos">Sincronización activa en tiempo real</p>
+        </div>
+      </div>
+      <div class="opcion" id="btn-cuenta">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="8" cy="12" r="4"/><path d="M11 12h10M18 12v3M21 12v2"/></svg>
+        <div class="opcion-texto">
+          <h3>Cuenta</h3>
+          <p id="resumen-cuenta">Correo electrónico y verificación activa</p>
+        </div>
+      </div>
+      <div class="opcion" id="btn-privacidad">
+        <svg viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <div class="opcion-texto">
+          <h3>Privacidad</h3>
+          <p id="resumen-privacidad">Hora de últ. vez, foto de perfil, info., enlaces y estado</p>
+        </div>
+      </div>
+      <div class="opcion cerrar-sesion-item" id="btn-cerrar-sesion">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <div class="opcion-texto">
+          <h3>Cerrar sesión</h3>
+          <p>Salir de tu cuenta y pedir código al volver</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= BARRA INFERIOR ================= -->
+  <nav class="navbar">
+    <div class="nav-item activa" data-tab="chats">
+      <div class="contenido">
+        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-13.4 7.9L3 21l1.1-4.6A9 9 0 1 1 21 12z"/></svg>
+        <span>Chats</span>
+      </div>
+    </div>
+    <div class="nav-item" data-tab="novedades">
+      <span class="punto-verde" id="punto-novedades"></span>
+      <div class="contenido">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg>
+        <span>Novedades</span>
+      </div>
+    </div>
+    <div class="nav-item" data-tab="comunidades">
+      <div class="contenido">
+        <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M3 19c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15.5 13.6c2.9.3 5 2.5 5 5.4"/></svg>
+        <span>Comunidades</span>
+      </div>
+    </div>
+    <div class="nav-item" data-tab="llamadas">
+      <div class="contenido">
+        <svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>
+        <span>Llamadas</span>
+      </div>
+    </div>
+    <div class="nav-item" data-tab="tu">
+      <div class="contenido">
+        <div class="nav-avatar"><img class="foto-usuario-sync" src="https://i.pravatar.cc/60?img=12" alt="Tú"></div>
+        <span>Tú</span>
+      </div>
+    </div>
+  </nav>
+
+</div>
+
+<!-- ================= PANTALLA CONTACTOS ================= -->
+<div class="vista-privacidad" id="vista-contactos">
+  <div class="topbar-priv">
+    <button class="btn-volver" id="cerrar-contactos" aria-label="Volver">←</button>
+    <div>
+      <h2>Contactos</h2>
+      <div class="sub-conteo" id="sub-conteo-contactos">0 contactos por correo</div>
+    </div>
+  </div>
+
+  <div class="acciones-contactos-lista">
+    <div class="accion-contacto" id="accion-nuevo-grupo">
+      <div class="circulo-verde-icon">
+        <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+      </div>
+      <div class="accion-contacto-texto">
+        <span>Nuevo grupo</span>
+        <small>Crea un chat con contactos de correo</small>
+      </div>
+    </div>
+
+    <div class="accion-contacto" id="accion-nuevo-contacto">
+      <div class="circulo-verde-icon">
+        <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+      </div>
+      <div class="accion-contacto-texto">
+        <span>Nuevo contacto por correo</span>
+        <small>Agrega a alguien usando su correo electrónico</small>
+      </div>
+    </div>
+
+    <div class="accion-contacto" id="accion-nueva-comunidad">
+      <div class="circulo-verde-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.5 13.5L7 12l1.41-1.41L10.5 12.67l5.09-5.09L17 9l-6.5 6.5z"/></svg>
+      </div>
+      <div class="accion-contacto-texto">
+        <span>Nueva comunidad</span>
+        <small>Organiza grupos relacionados</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="priv-divisor"></div>
+  <div class="priv-seccion-label">Contactos por correo (mantén presionado para eliminar)</div>
+  <div id="lista-contactos-guardados"></div>
+</div>
+
+<!-- ================= SALA DE CHAT ================= -->
+<div class="vista-privacidad vista-nivel-3" id="vista-sala-chat">
+  <div class="topbar-priv">
+    <button class="btn-volver" id="cerrar-sala-chat" aria-label="Volver">←</button>
+    <div style="min-width:0; flex:1;">
+      <h2 id="sala-titulo">Chat</h2>
+      <div class="sub-conteo" id="sala-subtitulo">Conectado por correo · Tiempo real</div>
+    </div>
+
+    <div class="iconos-cabecera-chat">
+      <button class="btn-icono-cabecera" id="btn-videollamada-directa" title="Videollamada en tiempo real">
+        <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+      </button>
+
+      <button class="btn-icono-cabecera" id="btn-llamada-directa" title="Llamada en tiempo real">
+        <svg viewBox="0 0 24 24"><path d="M6.62 10.79a15.053 15.053 0 0 0 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+      </button>
+
+      <button class="btn-icono-cabecera" id="btn-menu-tres-puntos" title="Más opciones">
+        <svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Menú Tres Puntos -->
+  <div class="menu-desplegable-chat" id="menu-tres-puntos-dropdown">
+    <div class="menu-desplegable-item" data-accion="Añadir miembros">Añadir miembros</div>
+    <div class="menu-desplegable-item" data-accion="Vaciar chat">Vaciar chat</div>
+    <div class="menu-desplegable-item" data-accion="Exportar chat">Exportar chat</div>
+    <div class="menu-desplegable-item" data-accion="Crear acceso directo">Crear acceso directo</div>
+    <div class="menu-desplegable-item" data-accion="Añadir a lista">Añadir a lista</div>
+    <div class="menu-separador"></div>
+    <div class="menu-desplegable-item peligro" data-accion="Reportar">Reportar</div>
+    <div class="menu-desplegable-item peligro" data-accion="Abandonar grupo">Abandonar grupo</div>
+    <div class="menu-desplegable-item" data-accion="Estilo del chat">Estilo del chat</div>
+  </div>
+
+  <div class="sala-mensajes" id="sala-mensajes"></div>
+
+  <div class="banner-grabando-audio" id="banner-grabando-audio">
+    <span>🎙️ Grabando audio en tiempo real: <strong id="crono-grabacion-audio">00:00</strong></span>
+    <button class="btn-detener-audio" id="btn-detener-enviar-audio">Enviar audio</button>
+  </div>
+
+  <!-- Panel de GIFs y Stickers -->
+  <div class="panel-stickers" id="panel-stickers">
+    <div class="barra-tabs-sticker">
+      <span><b>GIF</b> · ✨ Stickers</span>
+      <span style="color:var(--verde-osc);font-weight:700;cursor:pointer;" id="btn-crear-sticker">Administrar</span>
+    </div>
+    <div class="grid-stickers">
+      <div class="sticker-card" data-sticker="➕ Crear sticker">➕<small>Crear sticker</small></div>
+      <div class="sticker-card" data-sticker="🧳 Viaje listo">🧳<small>Viaje</small></div>
+      <div class="sticker-card" data-sticker="🐢 Tranquilo">🐢<small>Tranqui</small></div>
+      <div class="sticker-card" data-sticker="☕ Café y amor">☕<small>Café</small></div>
+    </div>
+  </div>
+
+  <div class="barra-enviar-mensaje">
+    <div class="capsula-input-chat">
+      <button class="btn-gif-pill" id="btn-abrir-stickers" title="Abrir GIFs y stickers">GIF</button>
+      <input type="text" id="input-mensaje-chat" placeholder="Mensaje">
+      <button class="btn-icono-cabecera" id="btn-abrir-adjuntos" title="Adjuntar" style="padding:2px;">📎</button>
+      <button class="btn-camara-inline" id="btn-abrir-camara-chat" title="Cámara" aria-label="Abrir cámara">
+        <svg viewBox="0 0 24 24"><path d="M9 3L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2h-3.17L15 3H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+      </button>
+    </div>
+    <button class="btn-micro-chat" id="btn-enviar-mensaje" title="Enviar texto o grabar audio en tiempo real">
+      <svg id="icono-micro-svg" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93V21h2v-3.07A7 7 0 0 0 19 11h-2z"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- MODAL SELECTOR DE LLAMADA -->
+<div class="modal-fondo" id="modal-selector-llamada">
+  <div class="modal-caja">
+    <h3>Nueva llamada en tiempo real</h3>
+    <p style="font-size:12.5px;color:var(--texto-sec);margin-bottom:8px;">Elige un contacto por correo o llama rápido:</p>
+    <div class="selector-llamada-fila">
+      <div>
+        <strong>Sala directa en vivo</strong>
+        <small>Audio o video en tiempo real</small>
+      </div>
+      <div class="btns-llamar-rapido">
+        <button class="btn-llamar-tipo" id="btn-rapido-voz">Voz</button>
+        <button class="btn-llamar-tipo" id="btn-rapido-video">Video</button>
+      </div>
+    </div>
+    <div id="lista-contactos-llamada"></div>
+    <div class="modal-acciones">
+      <button id="btn-cerrar-selector-llamada">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMAR CERRAR SESIÓN -->
+<div class="modal-fondo" id="modal-cerrar-sesion">
+  <div class="modal-caja">
+    <h3>Cerrar sesión</h3>
+    <p style="font-size:13.5px;color:var(--texto-sec);">¿Deseas cerrar sesión del chat? Al volver a entrar te pedirá código de verificación por correo.</p>
+    <button class="accion-sheet-btn" id="btn-confirmar-cerrar-sesion">Cerrar sesión</button>
+    <div class="modal-acciones">
+      <button id="btn-cancelar-cerrar-sesion">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ESTILO DEL CHAT -->
+<div class="modal-fondo" id="modal-estilo-chat">
+  <div class="modal-caja">
+    <h3>Estilo del chat</h3>
+    <p style="font-size:13px;color:var(--texto-sec);margin-bottom:6px;">Elige el fondo de esta conversación:</p>
+    <div class="opcion-estilo-item" data-bg="#EFEAE2" data-label="Clásico"><span>Clásico arena</span><span>⚪</span></div>
+    <div class="opcion-estilo-item" data-bg="#E7F5EC" data-label="Verde suave"><span>Verde suave</span><span>🟢</span></div>
+    <div class="opcion-estilo-item" data-bg="#E8EEF5" data-label="Azul cielo"><span>Azul cielo</span><span>🔵</span></div>
+    <div class="opcion-estilo-item" data-bg="#F3E8F5" data-label="Lila"><span>Lila suave</span><span>🟣</span></div>
+    <div class="modal-acciones">
+      <button id="btn-cerrar-estilo-chat">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMAR LLAMADA / VIDEOLLAMADA -->
+<div class="modal-fondo" id="modal-confirmar-llamada">
+  <div class="modal-caja">
+    <h3 id="texto-confirmar-llamada">¿Deseas iniciar una llamada en tiempo real?</h3>
+    <div class="modal-acciones">
+      <button id="btn-cancelar-confirmar-llamada">Cancelar</button>
+      <button id="btn-aceptar-confirmar-llamada">Iniciar</button>
+    </div>
+  </div>
+</div>
+
+<!-- PANTALLA DE VIDEOLLAMADA ACTIVA EN TIEMPO REAL -->
+<div class="vista-videollamada" id="vista-videollamada">
+  <video class="video-feed-bg" id="video-feed-vivo" autoplay playsinline muted></video>
+  <video class="video-remoto-pip" id="video-remoto-vivo" autoplay playsinline></video>
+  <audio id="audio-remoto-videollamada" autoplay playsinline></audio>
+  <div class="video-overlay-gradiente"></div>
+
+  <div class="llamada-top-bar">
+    <div style="width:44px;"></div>
+    <div class="llamada-centro-titulo">
+      <p>🔒 Videollamada en tiempo real</p>
+      <div class="cronometro-llamada" id="crono-videollamada">00:00</div>
+      <div class="estado-rt-llamada" id="estado-rt-videollamada">Sala lista · Esperando enlace</div>
+    </div>
+    <div class="llamada-controles-der">
+      <button class="llamada-btn-redondo-osc" id="btn-vid-agregar" title="Añadir persona">
+        <svg viewBox="0 0 24 24"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+      </button>
+      <button class="llamada-btn-redondo-osc" id="btn-vid-girar" title="Girar cámara">
+        <svg viewBox="0 0 24 24"><path d="M20 5h-3.17L15 3H9L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-5 11.5V13H9v3.5L5.5 12 9 7.5V11h6V7.5l3.5 4.5-3.5 4.5z"/></svg>
+      </button>
+      <button class="llamada-btn-redondo-osc" id="btn-vid-efectos" title="Efectos">
+        <svg viewBox="0 0 24 24"><path d="M7.5 5.6L10 7 8.6 4.5 10 2 7.5 3.4 5 2l1.4 2.5L5 7zm12 9.8L17 14l1.4 2.5L17 19l2.5-1.4L22 19l-1.4-2.5L22 14zM22 2l-2.5 1.4L17 2l1.4 2.5L17 7l2.5-1.4L22 7l-1.4-2.5zm-7.63 5.29a.9959.9959 0 0 0-1.41 0L1.29 18.96c-.39.39-.39 1.02 0 1.41l2.34 2.34c.39.39 1.02.39 1.41 0L16.7 11.05c.39-.39.39-1.02 0-1.41l-2.33-2.35z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="llamada-dock-inferior">
+    <button class="btn-control-llamada" id="btn-vid-altavoz" title="Altavoz">
+      <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+    </button>
+    <button class="btn-control-llamada" id="btn-vid-camara" title="Cámara">
+      <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+    </button>
+    <button class="btn-control-llamada" id="btn-vid-micro" title="Silenciar">
+      <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>
+    </button>
+    <button class="btn-colgar-rojo" id="btn-vid-colgar" title="Finalizar videollamada">
+      <svg viewBox="0 0 24 24"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.68-1.36-2.66-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- PANTALLA DE LLAMADA DE VOZ EN TIEMPO REAL -->
+<div class="vista-llamada-voz" id="vista-llamada-voz">
+  <audio id="audio-remoto-voz" autoplay playsinline></audio>
+  <div class="llamada-top-bar">
+    <button class="llamada-btn-redondo-osc" id="btn-voz-minimizar" title="Minimizar">
+      <svg viewBox="0 0 24 24"><path d="M4 14h4v4H6v-2H4v-2zm14 4h-2v-4h4v2h-2v2zM6 6h2v4H4V8h2V6zm12 2h2v2h-4V6h2v2z"/></svg>
+    </button>
+    <div class="llamada-centro-titulo">
+      <p>🔒 Llamada en tiempo real</p>
+      <div class="cronometro-llamada" id="crono-llamada-voz">00:00</div>
+      <div class="estado-rt-llamada" id="estado-rt-voz">Audio en vivo · Conectando</div>
+    </div>
+    <button class="llamada-btn-redondo-osc" id="btn-voz-agregar" title="Añadir persona">
+      <svg viewBox="0 0 24 24"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+    </button>
+  </div>
+
+  <div class="voz-avatar-centro">
+    <div class="voz-avatar-circulo" id="voz-avatar-box">📞</div>
+    <div id="voz-subtitulo-destino" style="font-size:14px;color:rgba(255,255,255,.85);">Llamada activa</div>
+  </div>
+
+  <div class="voz-grid-controles">
+    <div class="voz-item-control" id="voz-ctrl-altavoz">
+      <div class="circulo-btn">
+        <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+      </div>
+      <span>Altavoz</span>
+    </div>
+
+    <div class="voz-item-control" id="voz-ctrl-video">
+      <div class="circulo-btn">
+        <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+      </div>
+      <span>Video</span>
+    </div>
+
+    <div class="voz-item-control" id="voz-ctrl-silenciar">
+      <div class="circulo-btn">
+        <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>
+      </div>
+      <span>Silenciar</span>
+    </div>
+
+    <div class="voz-item-control" id="voz-ctrl-teclado">
+      <div class="circulo-btn">⌨️</div>
+      <span>Teclado</span>
+    </div>
+
+    <div class="voz-item-control" id="voz-ctrl-compartir">
+      <div class="circulo-btn">
+        <svg viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92c0-1.61-1.31-2.92-2.92-2.92z"/></svg>
+      </div>
+      <span>Compartir</span>
+    </div>
+
+    <div class="voz-item-control colgar" id="voz-ctrl-colgar">
+      <div class="circulo-btn">
+        <svg viewBox="0 0 24 24"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.68-1.36-2.66-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>
+      </div>
+      <span>Finalizar</span>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL ADJUNTAR -->
+<div class="panel-adjuntar" id="panel-adjuntar">
+  <div class="tirador-panel"></div>
+  <div class="grid-adjuntos">
+    <div class="item-adjunto" data-adj="Galería"><div class="circulo-adjunto">🖼️</div><span>Galería</span></div>
+    <div class="item-adjunto" data-adj="Cámara"><div class="circulo-adjunto">📷</div><span>Cámara</span></div>
+    <div class="item-adjunto" data-adj="Ubicación"><div class="circulo-adjunto">📍</div><span>Ubicación</span></div>
+    <div class="item-adjunto" data-adj="Contacto"><div class="circulo-adjunto">👤</div><span>Contacto</span></div>
+    <div class="item-adjunto" data-adj="Documento"><div class="circulo-adjunto">📄</div><span>Documento</span></div>
+    <div class="item-adjunto" data-adj="Encuesta"><div class="circulo-adjunto">📊</div><span>Encuesta</span></div>
+    <div class="item-adjunto" data-adj="Evento"><span class="badge-nuevo-adj">Nuevo</span><div class="circulo-adjunto">📅</div><span>Evento</span></div>
+    <div class="item-adjunto" data-adj="Imágenes de IA"><div class="circulo-adjunto">✨</div><span>Imágenes de IA</span></div>
+  </div>
+</div>
+
+<!-- VISTA CÁMARA FUNCIONAL -->
+<div class="vista-camara" id="vista-camara">
+  <div class="camara-top">
+    <button id="cerrar-camara">✕</button>
+    <button id="btn-camara-girar" title="Girar cámara">🔄</button>
+  </div>
+  <div class="camara-centro" id="camara-preview-box">
+    <video id="video-camara-chat" autoplay playsinline muted></video>
+    <div id="camara-fallback-ui" style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+      <div style="font-size:42px;">📷</div>
+      <div id="camara-estado-texto" style="font-size:13.5px;opacity:.88;">Cámara lista para capturar</div>
+    </div>
+  </div>
+  <div>
+    <div class="camara-disparador" id="btn-disparar-camara" title="Capturar"></div>
+    <div class="camara-modos" id="camara-modos">
+      <span data-modo="Video">Video</span>
+      <span data-modo="Foto" class="activo">Foto</span>
+      <span data-modo="Nota de video">Nota de video</span>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PANTALLA NUEVO GRUPO ================= -->
+<div class="vista-privacidad vista-nivel-2" id="vista-nuevo-grupo">
+  <div class="buscador-grupo-barra">
+    <button id="cerrar-nuevo-grupo" aria-label="Volver">←</button>
+    <input type="text" id="buscar-contacto-grupo" placeholder="Nombre o correo electrónico">
+  </div>
+  <div class="chips-seleccionados" id="chips-grupo"></div>
+  <div class="priv-seccion-label">Contactos por correo</div>
+  <div id="lista-contactos-grupo"></div>
+
+  <button class="fab-siguiente-comunidad" id="btn-crear-grupo-final" title="Crear grupo">→</button>
+</div>
+
+<!-- MODAL NOMBRE DEL GRUPO -->
+<div class="modal-fondo" id="modal-nombre-grupo">
+  <div class="modal-caja">
+    <h3>Asunto del grupo</h3>
+    <input type="text" id="input-nombre-grupo" maxlength="35" placeholder="Escribe el nombre del grupo">
+    <div class="modal-acciones">
+      <button id="btn-cancelar-grupo">Cancelar</button>
+      <button id="btn-confirmar-grupo">Crear</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ELIMINAR -->
+<div class="modal-fondo" id="modal-eliminar-item">
+  <div class="modal-caja">
+    <h3 id="titulo-modal-eliminar">Eliminar</h3>
+    <p id="texto-modal-eliminar" style="font-size:13.5px;color:var(--texto-sec);"></p>
+    <button class="accion-sheet-btn" id="btn-confirmar-eliminar">Eliminar</button>
+    <div class="modal-acciones">
+      <button id="btn-cancelar-eliminar">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PANTALLA NUEVO CONTACTO (POR CORREO) ================= -->
+<div class="vista-privacidad vista-nivel-2" id="vista-nuevo-contacto">
+  <div class="topbar-priv">
+    <button class="btn-volver" id="cerrar-nuevo-contacto" aria-label="Volver">←</button>
+    <h2>Nuevo contacto por correo</h2>
+  </div>
+
+  <div class="form-nuevo-contacto">
+    <div class="campo-fila-icon">
+      <div class="icono-campo">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.8 3.1-6.5 7-6.5s7 2.7 7 6.5"/></svg>
+      </div>
+      <div class="caja-input-outline">
+        <input type="text" id="nc-nombre" maxlength="30" placeholder="Nombre">
+      </div>
+    </div>
+
+    <div class="campo-fila-icon">
+      <div class="icono-campo"></div>
+      <div class="caja-input-outline">
+        <input type="text" id="nc-apellido" maxlength="30" placeholder="Apellido">
+      </div>
+    </div>
+
+    <div class="campo-fila-icon">
+      <div class="icono-campo">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+      </div>
+      <div class="caja-input-outline">
+        <span class="etiqueta-flotante">Correo electrónico *</span>
+        <input type="email" id="nc-correo" maxlength="60" placeholder="persona@correo.com">
+      </div>
+    </div>
+
+    <div class="campo-fila-icon">
+      <div class="icono-campo">@</div>
+      <div class="caja-input-outline">
+        <input type="text" id="nc-usuario" maxlength="30" placeholder="Alias o nota opcional">
+      </div>
+    </div>
+
+    <div class="fila-sincronizar" id="fila-sync-contacto">
+      <div class="icono-campo">
+        <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </div>
+      <div class="fila-sincronizar-texto">
+        <h4>Aplicar reglas de privacidad al contacto</h4>
+        <p>Solo verá tu foto, info. y estado según lo configurado en Privacidad.</p>
+      </div>
+      <div class="switch-toggle activo" id="switch-sync-contacto"></div>
+    </div>
+  </div>
+
+  <div class="pie-fijo-boton">
+    <button class="btn-guardar-pill" id="btn-guardar-nuevo-contacto" disabled>Guardar por correo</button>
+  </div>
+</div>
+
+<!-- ================= PANTALLA NUEVA COMUNIDAD ================= -->
+<div class="vista-privacidad vista-nivel-2" id="vista-nueva-comunidad">
+  <div class="topbar-priv">
+    <button class="btn-volver" id="cerrar-nueva-comunidad" aria-label="Volver">←</button>
+    <h2>Nueva comunidad</h2>
+  </div>
+
+  <div class="banner-ejemplos">
+    <span id="btn-ver-ejemplos-comunidad">Ver ejemplos</span> de diferentes comunidades
+  </div>
+
+  <div class="comunidad-form-body">
+    <div class="comunidad-icono-box" id="box-foto-comunidad">
+      <svg class="grupo-svg" id="svg-default-comunidad" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.2"/><path d="M6.5 18c0-2.8 2.5-4.8 5.5-4.8s5.5 2 5.5 4.8z"/><circle cx="6.2" cy="10" r="2.2"/><path d="M2.2 18c0-2 1.6-3.4 3.6-3.6"/><circle cx="17.8" cy="10" r="2.2"/><path d="M21.8 18c0-2-1.6-3.4-3.6-3.6"/></svg>
+      <img id="img-preview-comunidad" src="" alt="" style="display:none;">
+      <span class="badge-cambiar-foto">↻</span>
+    </div>
+    <input type="file" id="input-foto-comunidad" accept="image/*" style="display:none;">
+    <div class="cambiar-foto-label" id="lbl-cambiar-foto">Cambiar foto</div>
+
+    <div class="campo-comunidad-wrap">
+      <div class="caja-verde-outline">
+        <span class="etiqueta-flotante">Nombre de la comunidad</span>
+        <input type="text" id="input-nombre-comunidad" maxlength="100" placeholder="">
+      </div>
+      <div class="contador-caracteres" id="contador-nombre-comunidad">0/100</div>
+    </div>
+
+    <div class="campo-comunidad-wrap">
+      <div class="caja-desc-comunidad">
+        <textarea id="input-desc-comunidad" maxlength="2048">¡Hola! Esta comunidad es para que los miembros chateen en grupos en función de temas y reciban avisos importantes.</textarea>
+      </div>
+      <div class="contador-caracteres" id="contador-desc-comunidad">116/2048</div>
+    </div>
+  </div>
+
+  <button class="fab-siguiente-comunidad" id="btn-guardar-comunidad" title="Crear comunidad">→</button>
+</div>
+
+<!-- VISTA PRINCIPAL DE PRIVACIDAD -->
+<div class="vista-privacidad" id="vista-privacidad">
+  <div class="topbar-priv">
+    <button class="btn-volver" id="cerrar-privacidad" aria-label="Volver">←</button>
+    <h2>Privacidad</h2>
+  </div>
+  <div class="priv-seccion-label">Quién puede ver mi información personal</div>
+
+  <div class="priv-fila" data-sub="ultima_vez">
+    <div class="priv-fila-texto">
+      <h4>Hora de últ. vez y En línea</h4>
+      <p id="priv-val-ultima_vez">Mis contactos</p>
+    </div>
+  </div>
+
+  <div class="priv-fila" data-sub="foto_perfil">
+    <div class="priv-fila-texto">
+      <h4>Foto del perfil</h4>
+      <p id="priv-val-foto_perfil">Mis contactos</p>
+    </div>
+  </div>
+
+  <div class="priv-fila" data-sub="info">
+    <div class="priv-fila-texto">
+      <h4>Info.</h4>
+      <p id="priv-val-info">Mis contactos</p>
+    </div>
+  </div>
+
+  <div class="priv-fila" data-sub="enlaces">
+    <div class="priv-fila-texto">
+      <h4>Enlaces</h4>
+      <p id="priv-val-enlaces">Mis contactos</p>
+    </div>
+  </div>
+
+  <div class="priv-fila" data-sub="estado">
+    <div class="priv-fila-texto">
+      <h4>Estado</h4>
+      <p id="priv-val-estado">Mis contactos</p>
+    </div>
+  </div>
+
+  <div class="priv-divisor"></div>
+
+  <div class="priv-fila" id="fila-confirmaciones">
+    <div class="priv-fila-texto">
+      <h4>Confirmaciones de lectura</h4>
+      <p>Si desactivas las confirmaciones de lectura, no podrás enviarlas ni recibirlas. Las confirmaciones de lectura se enviarán siempre en los chats en grupo.</p>
+    </div>
+    <div class="switch-toggle activo" id="switch-confirmaciones"></div>
+  </div>
+</div>
+
+<!-- SUBVISTA DE OPCIONES DE PRIVACIDAD -->
+<div class="vista-privacidad vista-nivel-2" id="vista-subprivacidad">
+  <div class="topbar-priv">
+    <button class="btn-volver" id="cerrar-subprivacidad" aria-label="Volver">←</button>
+    <h2 id="subpriv-titulo">Privacidad</h2>
+  </div>
+  <div id="subpriv-contenido"></div>
+</div>
+
+<!-- MODAL PARA CAMBIAR NOMBRE -->
+<div class="modal-fondo" id="modal-nombre">
+  <div class="modal-caja">
+    <h3>Escribe tu nombre</h3>
+    <input type="text" id="input-nombre" maxlength="25" placeholder="Tu nombre">
+    <div class="modal-acciones">
+      <button id="btn-cancelar-nombre">Cancelar</button>
+      <button id="btn-guardar-nombre">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DISPOSITIVOS VINCULADOS -->
+<div class="modal-fondo" id="modal-dispositivos">
+  <div class="modal-caja">
+    <h3>Dispositivos vinculados</h3>
+    <div id="lista-dispositivos"></div>
+    <button class="btn-verde-sm" id="btn-vincular-nuevo">+ Vincular nuevo dispositivo</button>
+    <div class="modal-acciones">
+      <button id="btn-cerrar-dispositivos">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CUENTA -->
+<div class="modal-fondo" id="modal-cuenta">
+  <div class="modal-caja">
+    <h3>Configuración de cuenta por correo</h3>
+    <label for="input-correo">Correo electrónico</label>
+    <input type="email" id="input-correo" placeholder="nombre@correo.com">
+    <label for="input-estado-perfil">Estado ("Me siento…")</label>
+    <input type="text" id="input-estado-perfil" maxlength="60" placeholder="Me siento…">
+    <div class="modal-acciones">
+      <button id="btn-cerrar-cuenta">Cancelar</button>
+      <button id="btn-guardar-cuenta">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+  import { getDatabase, ref, push, onChildAdded, set, onValue, remove } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+  // ================= CONFIGURACIÓN FIREBASE =================
+  const firebaseConfig = {
+    apiKey: "AIzaSyA6ahBrWtcop7ZEMOQbYZOvdqAzX5iwiIk",
+    authDomain: "sala-vip-javiib-2027.firebaseapp.com",
+    databaseURL: "https://sala-vip-javiib-2027-default-rtdb.firebaseio.com",
+    projectId: "sala-vip-javiib-2027",
+    storageBucket: "sala-vip-javiib-2027.firebasestorage.app",
+    messagingSenderId: "1033332887126",
+    appId: "1:1033332887126:web:b262012748e2f9d14475f7",
+    measurementId: "G-80Q33N2WX7"
+  };
+
+  let db = null;
+  const badgeRtEstado = document.getElementById('badge-rt-estado');
+  try {
+    const app = initializeApp(firebaseConfig);
+    db = getDatabase(app);
+    onValue(ref(db, '.info/connected'), (snap) => {
+      const conectado = !!snap.val();
+      if (badgeRtEstado) {
+        badgeRtEstado.textContent = conectado ? '● En vivo RTDB' : '○ Modo local';
+        badgeRtEstado.style.background = conectado ? '#E7F8EE' : '#FEF3C7';
+        badgeRtEstado.style.color = conectado ? '#008069' : '#92400E';
+      }
+    });
+  } catch (_) {
+    if (badgeRtEstado) badgeRtEstado.textContent = '○ Modo local';
+  }
+
+  // ================= CONFIGURACIÓN DE EMAILJS =================
+  const EMAILJS_PUBLIC_KEY = 'iAymS1bGQGrQFvkWJ';
+  const EMAILJS_SERVICE_ID = 'service_4h7kgm9';
+  const EMAILJS_TEMPLATE_ID = 'template_wnipgst';
+
+  if (window.emailjs && EMAILJS_PUBLIC_KEY) {
+    emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+  }
+
+  const ICONO_GRUPO_SVG = `<svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>`;
+  const ICONO_MICRO_SVG = `<svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93V21h2v-3.07A7 7 0 0 0 19 11h-2z"/></svg>`;
+  const ICONO_ENVIAR_SVG = `<svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>`;
+
+  const clientId = localStorage.getItem('wa_client_id') || ('cli_' + Math.random().toString(36).slice(2, 10));
+  localStorage.setItem('wa_client_id', clientId);
+
+  let correoGuardado = localStorage.getItem('wa_correo') || 'Sin correo registrado';
+  let estadoGuardado = localStorage.getItem('wa_estado') || 'Me siento…';
+
+  // ================= PRIVACIDAD =================
+  const btnPrivacidad = document.getElementById('btn-privacidad');
+  const vistaPrivacidad = document.getElementById('vista-privacidad');
+  const cerrarPrivacidad = document.getElementById('cerrar-privacidad');
+  const vistaSubpriv = document.getElementById('vista-subprivacidad');
+  const cerrarSubpriv = document.getElementById('cerrar-subprivacidad');
+  const subprivTitulo = document.getElementById('subpriv-titulo');
+  const subprivContenido = document.getElementById('subpriv-contenido');
+  const switchConfirmaciones = document.getElementById('switch-confirmaciones');
+  const filaConfirmaciones = document.getElementById('fila-confirmaciones');
+
+  const privConfig = JSON.parse(localStorage.getItem('wa_privacidad') || '{}');
+  const estadoPriv = {
+    ultima_vez: privConfig.ultima_vez || 'Mis contactos',
+    en_linea: privConfig.en_linea || 'Igual que la hora de últ. vez',
+    foto_perfil: privConfig.foto_perfil || 'Mis contactos',
+    info: privConfig.info || 'Mis contactos',
+    enlaces: privConfig.enlaces || 'Mis contactos',
+    estado: privConfig.estado || 'Mis contactos',
+    confirmaciones: privConfig.confirmaciones !== undefined ? privConfig.confirmaciones : true
+  };
+
+  function aplicarPrivacidadEnUI() {
+    document.getElementById('priv-val-ultima_vez').textContent = estadoPriv.ultima_vez;
+    document.getElementById('priv-val-foto_perfil').textContent = estadoPriv.foto_perfil;
+    document.getElementById('priv-val-info').textContent = estadoPriv.info;
+    document.getElementById('priv-val-enlaces').textContent = estadoPriv.enlaces;
+    document.getElementById('priv-val-estado').textContent = estadoPriv.estado;
+    switchConfirmaciones.classList.toggle('activo', estadoPriv.confirmaciones);
+
+    const subEstado = document.getElementById('subtexto-priv-estado');
+    if (subEstado) subEstado.textContent = `Privacidad: ${estadoPriv.estado}`;
+
+    const bocadillo = document.getElementById('bocadillo-estado');
+    if (bocadillo) {
+      bocadillo.style.opacity = estadoPriv.info === 'Nadie' ? '0.45' : '1';
+      bocadillo.title = estadoPriv.info === 'Nadie' ? 'Info oculta (Nadie)' : 'Cambiar estado';
+    }
+
+    const avatarPerfilTu = document.getElementById('avatar-perfil-tu');
+    if (avatarPerfilTu) {
+      avatarPerfilTu.style.filter = estadoPriv.foto_perfil === 'Nadie' ? 'blur(8px) grayscale(1)' : 'none';
+    }
+
+    const puntoEnLinea = document.getElementById('punto-en-linea');
+    if (puntoEnLinea) {
+      const oculto = estadoPriv.ultima_vez === 'Nadie' || estadoPriv.en_linea === 'Nadie';
+      puntoEnLinea.style.background = oculto ? '#9DA3AE' : '#4CFF88';
+    }
+  }
+
+  function guardarPrivacidad() {
+    localStorage.setItem('wa_privacidad', JSON.stringify(estadoPriv));
+    aplicarPrivacidadEnUI();
+  }
+
+  // ================= PANTALLA DE INICIO + VERIFICACIÓN POR CORREO =================
+  const pantallaInicioRegistro = document.getElementById('pantalla-inicio-registro');
+  const inicioAvatarWrap = document.getElementById('inicio-avatar-wrap');
+  const inicioAvatarGrisBox = document.getElementById('inicio-avatar-gris-box');
+  const inicioAvatarImg = document.getElementById('inicio-avatar-img');
+  const inicioInputFoto = document.getElementById('inicio-input-foto');
+  const inicioBtnSubirFoto = document.getElementById('inicio-btn-subir-foto');
+  const inicioInputCorreo = document.getElementById('inicio-input-correo');
+  const avisoCorreoSimulado = document.getElementById('aviso-correo-simulado');
+  const correoDestinoTxt = document.getElementById('correo-destino-txt');
+  const codigoGeneradoTxt = document.getElementById('codigo-generado-txt');
+  const codigoVerifBox = document.getElementById('codigo-verif-box');
+  const inputCodigoVerif = document.getElementById('input-codigo-verif');
+  const errorVerifTxt = document.getElementById('error-verif-txt');
+  const btnInicioSig = document.getElementById('btn-inicio-sig');
+
+  let codigoVerificacionActual = '';
+  let esperandoCodigoVerif = false;
+  let fotoUsuarioData = localStorage.getItem('wa_foto_perfil') || '';
+
+  function aplicarFotoUsuarioEnApp(url) {
+    if (url) {
+      inicioAvatarImg.src = url;
+      inicioAvatarGrisBox.classList.add('tiene-foto');
+      document.querySelectorAll('.foto-usuario-sync').forEach(img => {
+        img.src = url;
+      });
+    } else {
+      inicioAvatarImg.src = '';
+      inicioAvatarGrisBox.classList.remove('tiene-foto');
+      document.querySelectorAll('.foto-usuario-sync').forEach(img => {
+        img.src = 'https://i.pravatar.cc/240?img=12';
+      });
+    }
+  }
+  aplicarFotoUsuarioEnApp(fotoUsuarioData);
+  aplicarPrivacidadEnUI();
+
+  if (localStorage.getItem('wa_inicio_completado') === '1') {
+    pantallaInicioRegistro.classList.add('oculta');
+  }
+
+  inicioAvatarWrap.addEventListener('click', () => inicioInputFoto.click());
+  inicioBtnSubirFoto.addEventListener('click', () => inicioInputFoto.click());
+
+  inicioInputFoto.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      fotoUsuarioData = ev.target.result;
+      localStorage.setItem('wa_foto_perfil', fotoUsuarioData);
+      aplicarFotoUsuarioEnApp(fotoUsuarioData);
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function resetearPasoVerificacionInicio() {
+    esperandoCodigoVerif = false;
+    codigoVerificacionActual = '';
+    avisoCorreoSimulado.classList.remove('visible');
+    codigoVerifBox.classList.remove('visible');
+    inputCodigoVerif.value = '';
+    errorVerifTxt.textContent = '';
+    btnInicioSig.disabled = false;
+    btnInicioSig.textContent = 'ENVIAR CÓDIGO';
+  }
+
+  inicioInputCorreo.addEventListener('input', () => {
+    if (esperandoCodigoVerif) resetearPasoVerificacionInicio();
+  });
+
+  async function enviarCodigoPorEmailJS(correoDestino, codigo) {
+    if (!window.emailjs || !EMAILJS_SERVICE_ID || !EMAILJS_TEMPLATE_ID) {
+      return { enviado: false, motivo: 'Configuración de EmailJS incompleta' };
+    }
+    try {
+      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+        to_email: correoDestino,
+        email: correoDestino,
+        verification_code: codigo,
+        code: codigo
+      });
+      return { enviado: true };
+    } catch (_) {
+      return { enviado: false, motivo: 'Respaldo local activado' };
+    }
+  }
+
+  btnInicioSig.addEventListener('click', async () => {
+    const correoIngresado = inicioInputCorreo.value.trim();
+    if (!correoIngresado || !correoIngresado.includes('@')) {
+      errorVerifTxt.textContent = 'Escribe un correo electrónico válido.';
+      codigoVerifBox.classList.add('visible');
+      inputCodigoVerif.style.display = 'none';
+      return;
+    }
+
+    if (!esperandoCodigoVerif) {
+      codigoVerificacionActual = String(Math.floor(100000 + Math.random() * 900000));
+      esperandoCodigoVerif = true;
+      btnInicioSig.disabled = true;
+      btnInicioSig.textContent = 'ENVIANDO...';
+      errorVerifTxt.textContent = '';
+
+      const resEnvio = await enviarCodigoPorEmailJS(correoIngresado, codigoVerificacionActual);
+
+      correoDestinoTxt.textContent = correoIngresado;
+      codigoGeneradoTxt.textContent = codigoVerificacionActual;
+      avisoCorreoSimulado.classList.add('visible');
+      codigoVerifBox.classList.add('visible');
+      inputCodigoVerif.style.display = 'block';
+      inputCodigoVerif.value = '';
+      if (!resEnvio.enviado) {
+        errorVerifTxt.textContent = `Código listo (${resEnvio.motivo}).`;
+      }
+      btnInicioSig.disabled = false;
+      btnInicioSig.textContent = 'CONFIRMAR Y ENTRAR';
+      inputCodigoVerif.focus();
+      return;
+    }
+
+    if (inputCodigoVerif.value.trim() !== codigoVerificacionActual) {
+      errorVerifTxt.textContent = 'El código no coincide. Revisa el código enviado a tu correo.';
+      return;
+    }
+
+    correoGuardado = correoIngresado;
+    localStorage.setItem('wa_correo', correoGuardado);
+    localStorage.setItem('wa_inicio_completado', '1');
+    refrescarResumenCuenta();
+    resetearPasoVerificacionInicio();
+    pantallaInicioRegistro.classList.add('oculta');
+  });
+
+  inputCodigoVerif.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') btnInicioSig.click();
+  });
+
+  // ================= NAVEGACIÓN DE PESTAÑAS =================
+  const tabs = document.querySelectorAll('.nav-item');
+  const pantallas = document.querySelectorAll('.pantalla');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('activa'));
+      pantallas.forEach(p => p.classList.remove('activa'));
+      tab.classList.add('activa');
+      document.getElementById('pantalla-' + tab.dataset.tab).classList.add('activa');
+    });
+  });
+
+  document.querySelector('[data-tab="novedades"]').addEventListener('click', () => {
+    const punto = document.getElementById('punto-novedades');
+    if (punto) setTimeout(() => punto.remove(), 1200);
+  });
+
+  function attachLongPress(el, onLongPress, onShortClick) {
+    let timer = null;
+    let firedLong = false;
+
+    const start = (e) => {
+      firedLong = false;
+      el.classList.add('seleccionado-press');
+      timer = setTimeout(() => {
+        firedLong = true;
+        el.classList.remove('seleccionado-press');
+        onLongPress(e);
+      }, 450);
+    };
+
+    const cancel = () => {
+      clearTimeout(timer);
+      el.classList.remove('seleccionado-press');
+    };
+
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchend', (e) => {
+      cancel();
+      if (!firedLong && onShortClick) onShortClick(e);
+    });
+    el.addEventListener('touchcancel', cancel);
+
+    el.addEventListener('mousedown', (e) => {
+      if (e.button === 0) start(e);
+    });
+    el.addEventListener('mouseup', () => cancel());
+    el.addEventListener('mouseleave', cancel);
+
+    el.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      cancel();
+      onLongPress(e);
+    });
+
+    if (onShortClick) {
+      el.addEventListener('click', (e) => {
+        if (firedLong) {
+          firedLong = false;
+          return;
+        }
+        onShortClick(e);
+      });
+    }
+  }
+
+  // Modal genérico de Eliminar
+  const modalEliminar = document.getElementById('modal-eliminar-item');
+  const tituloModalEliminar = document.getElementById('titulo-modal-eliminar');
+  const textoModalEliminar = document.getElementById('texto-modal-eliminar');
+  const btnConfirmarEliminar = document.getElementById('btn-confirmar-eliminar');
+  const btnCancelarEliminar = document.getElementById('btn-cancelar-eliminar');
+  let accionEliminarPendiente = null;
+
+  function abrirModalEliminar(titulo, descripcion, callback) {
+    tituloModalEliminar.textContent = titulo;
+    textoModalEliminar.textContent = descripcion;
+    accionEliminarPendiente = callback;
+    modalEliminar.classList.add('abierto');
+  }
+
+  btnCancelarEliminar.addEventListener('click', () => {
+    accionEliminarPendiente = null;
+    modalEliminar.classList.remove('abierto');
+  });
+
+  btnConfirmarEliminar.addEventListener('click', () => {
+    if (typeof accionEliminarPendiente === 'function') {
+      accionEliminarPendiente();
+    }
+    accionEliminarPendiente = null;
+    modalEliminar.classList.remove('abierto');
+  });
+
+  // Reloj en tiempo real
+  const relojTiempo = document.getElementById('reloj-tiempo');
+  function actualizarReloj() {
+    const ahora = new Date();
+    relojTiempo.textContent = ahora.toLocaleTimeString('es-AR', { hour12: false });
+  }
+  actualizarReloj();
+  setInterval(actualizarReloj, 1000);
+
+  // Nombre de perfil
+  const btnEditarNombre = document.getElementById('btn-editar-nombre');
+  const textoNombre = document.getElementById('texto-nombre');
+  const modalNombre = document.getElementById('modal-nombre');
+  const inputNombre = document.getElementById('input-nombre');
+  const btnCancelar = document.getElementById('btn-cancelar-nombre');
+  const btnGuardar = document.getElementById('btn-guardar-nombre');
+
+  const nombreGuardado = localStorage.getItem('wa_nombre');
+  if (nombreGuardado) textoNombre.textContent = nombreGuardado;
+
+  btnEditarNombre.addEventListener('click', () => {
+    inputNombre.value = textoNombre.textContent;
+    modalNombre.classList.add('abierto');
+    inputNombre.focus();
+  });
+  btnCancelar.addEventListener('click', () => modalNombre.classList.remove('abierto'));
+  btnGuardar.addEventListener('click', () => {
+    const nuevo = inputNombre.value.trim();
+    if (nuevo) {
+      textoNombre.textContent = nuevo;
+      localStorage.setItem('wa_nombre', nuevo);
+    }
+    modalNombre.classList.remove('abierto');
+  });
+  inputNombre.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') btnGuardar.click();
+  });
+
+  // Cuenta
+  const btnCuenta = document.getElementById('btn-cuenta');
+  const bocadilloEstado = document.getElementById('bocadillo-estado');
+  const resumenCuenta = document.getElementById('resumen-cuenta');
+  const modalCuenta = document.getElementById('modal-cuenta');
+  const inputCorreo = document.getElementById('input-correo');
+  const inputEstadoPerfil = document.getElementById('input-estado-perfil');
+  const btnCerrarCuenta = document.getElementById('btn-cerrar-cuenta');
+  const btnGuardarCuenta = document.getElementById('btn-guardar-cuenta');
+
+  function refrescarResumenCuenta() {
+    bocadilloEstado.textContent = estadoGuardado;
+    resumenCuenta.textContent = `${correoGuardado} · Verificado por correo`;
+  }
+  refrescarResumenCuenta();
+
+  function abrirModalCuenta() {
+    inputCorreo.value = correoGuardado === 'Sin correo registrado' ? '' : correoGuardado;
+    inputEstadoPerfil.value = estadoGuardado;
+    modalCuenta.classList.add('abierto');
+    inputCorreo.focus();
+  }
+  btnCuenta.addEventListener('click', abrirModalCuenta);
+  bocadilloEstado.addEventListener('click', abrirModalCuenta);
+  btnCerrarCuenta.addEventListener('click', () => modalCuenta.classList.remove('abierto'));
+  btnGuardarCuenta.addEventListener('click', () => {
+    correoGuardado = inputCorreo.value.trim() || 'Sin correo registrado';
+    estadoGuardado = inputEstadoPerfil.value.trim() || 'Me siento…';
+    localStorage.setItem('wa_correo', correoGuardado);
+    localStorage.setItem('wa_estado', estadoGuardado);
+    refrescarResumenCuenta();
+    modalCuenta.classList.remove('abierto');
+  });
+
+  // ================= CERRAR SESIÓN =================
+  const btnCerrarSesion = document.getElementById('btn-cerrar-sesion');
+  const modalCerrarSesion = document.getElementById('modal-cerrar-sesion');
+  const btnCancelarCerrarSesion = document.getElementById('btn-cancelar-cerrar-sesion');
+  const btnConfirmarCerrarSesion = document.getElementById('btn-confirmar-cerrar-sesion');
+
+  btnCerrarSesion.addEventListener('click', () => {
+    modalCerrarSesion.classList.add('abierto');
+  });
+
+  btnCancelarCerrarSesion.addEventListener('click', () => {
+    modalCerrarSesion.classList.remove('abierto');
+  });
+
+  btnConfirmarCerrarSesion.addEventListener('click', () => {
+    modalCerrarSesion.classList.remove('abierto');
+    localStorage.setItem('wa_inicio_completado', '0');
+    inicioInputCorreo.value = correoGuardado === 'Sin correo registrado' ? '' : correoGuardado;
+    resetearPasoVerificacionInicio();
+    pantallaInicioRegistro.classList.remove('oculta');
+  });
+
+  // ================= SALA DE CHAT + AUDIO EN TIEMPO REAL + WEBRTC EN TIEMPO REAL =================
+  const vistaSalaChat = document.getElementById('vista-sala-chat');
+  const cerrarSalaChat = document.getElementById('cerrar-sala-chat');
+  const salaTitulo = document.getElementById('sala-titulo');
+  const salaSubtitulo = document.getElementById('sala-subtitulo');
+  const salaMensajes = document.getElementById('sala-mensajes');
+  const inputMensajeChat = document.getElementById('input-mensaje-chat');
+  const btnEnviarMensaje = document.getElementById('btn-enviar-mensaje');
+
+  const bannerGrabandoAudio = document.getElementById('banner-grabando-audio');
+  const cronoGrabacionAudio = document.getElementById('crono-grabacion-audio');
+  const btnDetenerEnviarAudio = document.getElementById('btn-detener-enviar-audio');
+
+  const btnVideollamadaDirecta = document.getElementById('btn-videollamada-directa');
+  const btnLlamadaDirecta = document.getElementById('btn-llamada-directa');
+  const btnMenuTresPuntos = document.getElementById('btn-menu-tres-puntos');
+  const menuTresPuntosDropdown = document.getElementById('menu-tres-puntos-dropdown');
+
+  const btnAbrirAdjuntos = document.getElementById('btn-abrir-adjuntos');
+  const panelAdjuntar = document.getElementById('panel-adjuntar');
+  const btnAbrirStickers = document.getElementById('btn-abrir-stickers');
+  const panelStickers = document.getElementById('panel-stickers');
+
+  const btnAbrirCamaraChat = document.getElementById('btn-abrir-camara-chat');
+  const vistaCamara = document.getElementById('vista-camara');
+  const cerrarCamara = document.getElementById('cerrar-camara');
+  const btnCamaraGirar = document.getElementById('btn-camara-girar');
+  const videoCamaraChat = document.getElementById('video-camara-chat');
+  const camaraFallbackUi = document.getElementById('camara-fallback-ui');
+  const camaraEstadoTexto = document.getElementById('camara-estado-texto');
+  const btnDispararCamara = document.getElementById('btn-disparar-camara');
+
+  const btnNuevaLlamadaFab = document.getElementById('btn-nueva-llamada-fab');
+  const modalSelectorLlamada = document.getElementById('modal-selector-llamada');
+  const listaContactosLlamada = document.getElementById('lista-contactos-llamada');
+  const btnCerrarSelectorLlamada = document.getElementById('btn-cerrar-selector-llamada');
+  const btnRapidoVoz = document.getElementById('btn-rapido-voz');
+  const btnRapidoVideo = document.getElementById('btn-rapido-video');
+  const historialLlamadasLista = document.getElementById('historial-llamadas-lista');
+
+  const modalEstiloChat = document.getElementById('modal-estilo-chat');
+  const btnCerrarEstiloChat = document.getElementById('btn-cerrar-estilo-chat');
+
+  const modalConfirmarLlamada = document.getElementById('modal-confirmar-llamada');
+  const textoConfirmarLlamada = document.getElementById('texto-confirmar-llamada');
+  const btnCancelarConfirmarLlamada = document.getElementById('btn-cancelar-confirmar-llamada');
+  const btnAceptarConfirmarLlamada = document.getElementById('btn-aceptar-confirmar-llamada');
+
+  const vistaVideollamada = document.getElementById('vista-videollamada');
+  const videoFeedVivo = document.getElementById('video-feed-vivo');
+  const videoRemotoVivo = document.getElementById('video-remoto-vivo');
+  const audioRemotoVideollamada = document.getElementById('audio-remoto-videollamada');
+  const cronoVideollamada = document.getElementById('crono-videollamada');
+  const estadoRtVideollamada = document.getElementById('estado-rt-videollamada');
+  const btnVidAgregar = document.getElementById('btn-vid-agregar');
+  const btnVidGirar = document.getElementById('btn-vid-girar');
+  const btnVidEfectos = document.getElementById('btn-vid-efectos');
+  const btnVidCamara = document.getElementById('btn-vid-camara');
+  const btnVidMicro = document.getElementById('btn-vid-micro');
+  const btnVidAltavoz = document.getElementById('btn-vid-altavoz');
+  const btnVidColgar = document.getElementById('btn-vid-colgar');
+
+  const vistaLlamadaVoz = document.getElementById('vista-llamada-voz');
+  const audioRemotoVoz = document.getElementById('audio-remoto-voz');
+  const cronoLlamadaVoz = document.getElementById('crono-llamada-voz');
+  const estadoRtVoz = document.getElementById('estado-rt-voz');
+  const vozSubtituloDestino = document.getElementById('voz-subtitulo-destino');
+  const btnVozMinimizar = document.getElementById('btn-voz-minimizar');
+  const btnVozAgregar = document.getElementById('btn-voz-agregar');
+  const vozCtrlAltavoz = document.getElementById('voz-ctrl-altavoz');
+  const vozCtrlVideo = document.getElementById('voz-ctrl-video');
+  const vozCtrlSilenciar = document.getElementById('voz-ctrl-silenciar');
+  const vozCtrlTeclado = document.getElementById('voz-ctrl-teclado');
+  const vozCtrlCompartir = document.getElementById('voz-ctrl-compartir');
+  const vozCtrlColgar = document.getElementById('voz-ctrl-colgar');
+
+  let modoCamaraActual = 'Foto';
+  let streamCamaraChat = null;
+  let facingCamaraChat = 'user';
+
+  let tipoLlamadaPendiente = 'Llamada';
+  let destinoLlamadaPendiente = 'Contacto';
+  let streamLocalLlamada = null;
+  let peerConnection = null;
+  let salaSenalizacionActual = null;
+  let facingModeActual = 'user';
+  let camaraVidEncendida = true;
+  let microVidSilenciado = false;
+  let efectoIdx = 0;
+  const filtrosEfecto = ['none', 'contrast(1.15) saturate(1.25)', 'brightness(1.12) sepia(0.18)', 'grayscale(0.65)'];
+  let intervaloCrono = null;
+  let segundosEnLlamada = 0;
+
+  let mediaRecorderAudio = null;
+  let chunksAudio = [];
+  let grabandoAudio = false;
+  let intervaloGrabAudio = null;
+  let segundosGrabAudio = 0;
+
+  let chatActualId = null;
+  let mensajesPorChat = JSON.parse(localStorage.getItem('wa_mensajes_chat') || '{}');
+  let estilosPorChat = JSON.parse(localStorage.getItem('wa_estilos_chat') || '{}');
+  let historialLlamadas = JSON.parse(localStorage.getItem('wa_historial_llamadas') || '[]');
+  const idsMensajesRenderizados = new Set();
+
+  function sanitizarClaveSala(id) {
+    return String(id || 'sala_general').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80);
+  }
+
+  function formatearTiempo(totalSeg) {
+    const mm = String(Math.floor(totalSeg / 60)).padStart(2, '0');
+    const ss = String(totalSeg % 60).padStart(2, '0');
+    return `${mm}:${ss}`;
+  }
+
+  function formatearDuracionTemporada(totalSeg) {
+    const min = Math.floor(totalSeg / 60);
+    const seg = totalSeg % 60;
+    if (min === 0) return `${seg} seg (${formatearTiempo(totalSeg)})`;
+    return `${min} min ${seg} seg (${formatearTiempo(totalSeg)})`;
+  }
+
+  function renderHistorialLlamadas() {
+    historialLlamadasLista.innerHTML = '';
+    historialLlamadas.forEach(item => {
+      const fila = document.createElement('div');
+      fila.className = 'contacto-fila';
+      fila.innerHTML = `
+        <div class="contacto-avatar">${item.tipo === 'Videollamada' ? '📹' : '📞'}</div>
+        <div class="contacto-info">
+          <strong>${item.destino}</strong>
+          <span>${item.tipo} · ${item.hora} · Temporada: ${item.duracion}</span>
+        </div>
+      `;
+      fila.addEventListener('click', () => {
+        destinoLlamadaPendiente = item.destino;
+        tipoLlamadaPendiente = item.tipo;
+        if (item.tipo === 'Videollamada') abrirPantallaVideollamada();
+        else abrirPantallaLlamadaVoz();
+      });
+      historialLlamadasLista.appendChild(fila);
+    });
+  }
+  renderHistorialLlamadas();
+
+  function registrarLlamadaEnHistorial(tipo, destino, duracionTexto) {
+    const hora = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+    historialLlamadas.unshift({ tipo, destino, hora, duracion: duracionTexto });
+    localStorage.setItem('wa_historial_llamadas', JSON.stringify(historialLlamadas.slice(0, 25)));
+    renderHistorialLlamadas();
+  }
+
+  function renderSelectorLlamadas() {
+    listaContactosLlamada.innerHTML = '';
+    if (!contactos || contactos.length === 0) {
+      listaContactosLlamada.innerHTML = `<p style="font-size:12.5px;color:var(--texto-sec);padding:10px 4px;">No hay contactos guardados por correo todavía. Usa "Sala directa en vivo" arriba o agrega uno en Contactos.</p>`;
+      return;
+    }
+    contactos.forEach(c => {
+      const nombreFull = `${c.nombre}${c.apellido ? ' ' + c.apellido : ''}`;
+      const fila = document.createElement('div');
+      fila.className = 'selector-llamada-fila';
+      fila.innerHTML = `
+        <div>
+          <strong>${nombreFull}</strong>
+          <small>${c.correo}</small>
+        </div>
+        <div class="btns-llamar-rapido">
+          <button class="btn-llamar-tipo">Voz</button>
+          <button class="btn-llamar-tipo">Video</button>
+        </div>
+      `;
+      const [btnV, btnVid] = fila.querySelectorAll('button');
+      btnV.addEventListener('click', () => {
+        modalSelectorLlamada.classList.remove('abierto');
+        chatActualId = `correo_${c.correo}`;
+        destinoLlamadaPendiente = `${nombreFull} (${c.correo})`;
+        tipoLlamadaPendiente = 'Llamada';
+        abrirPantallaLlamadaVoz();
+      });
+      btnVid.addEventListener('click', () => {
+        modalSelectorLlamada.classList.remove('abierto');
+        chatActualId = `correo_${c.correo}`;
+        destinoLlamadaPendiente = `${nombreFull} (${c.correo})`;
+        tipoLlamadaPendiente = 'Videollamada';
+        abrirPantallaVideollamada();
+      });
+      listaContactosLlamada.appendChild(fila);
+    });
+  }
+
+  btnNuevaLlamadaFab.addEventListener('click', () => {
+    renderSelectorLlamadas();
+    modalSelectorLlamada.classList.add('abierto');
+  });
+
+  btnCerrarSelectorLlamada.addEventListener('click', () => {
+    modalSelectorLlamada.classList.remove('abierto');
+  });
+
+  btnRapidoVoz.addEventListener('click', () => {
+    modalSelectorLlamada.classList.remove('abierto');
+    chatActualId = chatActualId || 'sala_directa_vivo';
+    destinoLlamadaPendiente = 'Sala directa en vivo';
+    tipoLlamadaPendiente = 'Llamada';
+    abrirPantallaLlamadaVoz();
+  });
+
+  btnRapidoVideo.addEventListener('click', () => {
+    modalSelectorLlamada.classList.remove('abierto');
+    chatActualId = chatActualId || 'sala_directa_vivo';
+    destinoLlamadaPendiente = 'Sala directa en vivo';
+    tipoLlamadaPendiente = 'Videollamada';
+    abrirPantallaVideollamada();
+  });
+
+  function iniciarCronometro(elementoDestino) {
+    clearInterval(intervaloCrono);
+    segundosEnLlamada = 0;
+    elementoDestino.textContent = '00:00';
+    intervaloCrono = setInterval(() => {
+      segundosEnLlamada++;
+      elementoDestino.textContent = formatearTiempo(segundosEnLlamada);
+    }, 1000);
+  }
+
+  function detenerCronometro() {
+    clearInterval(intervaloCrono);
+    intervaloCrono = null;
+  }
+
+  function actualizarIconoEnvio() {
+    if (grabandoAudio) {
+      btnEnviarMensaje.innerHTML = ICONO_ENVIAR_SVG;
+      return;
+    }
+    btnEnviarMensaje.innerHTML = inputMensajeChat.value.trim().length > 0 ? ICONO_ENVIAR_SVG : ICONO_MICRO_SVG;
+  }
+  inputMensajeChat.addEventListener('input', actualizarIconoEnvio);
+
+  function aplicarEstiloChatActual() {
+    const bg = (chatActualId && estilosPorChat[chatActualId]) || '#EFEAE2';
+    salaMensajes.style.backgroundColor = bg;
+  }
+
+  function guardarMensajeLocal(salaId, msgObj) {
+    if (!mensajesPorChat[salaId]) mensajesPorChat[salaId] = [];
+    if (msgObj.rtId && mensajesPorChat[salaId].some(m => m.rtId === msgObj.rtId)) return false;
+    mensajesPorChat[salaId].push(msgObj);
+    localStorage.setItem('wa_mensajes_chat', JSON.stringify(mensajesPorChat));
+    return true;
+  }
+
+  function renderMensajesSala() {
+    if (!chatActualId) return;
+    aplicarEstiloChatActual();
+    const lista = mensajesPorChat[chatActualId] || [];
+    salaMensajes.innerHTML = `
+      <div class="pill-hoy">Hoy</div>
+      <div class="aviso-cifrado-chat">
+        🔒 <b>Tiempo real activo con Firebase.</b> Mensajes, audios, llamadas y temporadas sincronizados en vivo.
+      </div>
+    `;
+
+    lista.forEach((msg, mIdx) => {
+      if (msg.tipo === 'videollamada_perdida') {
+        const card = document.createElement('div');
+        card.className = 'tarjeta-llamada-perdida';
+        card.innerHTML = `
+          <div class="tarjeta-llamada-top">
+            <div class="circulo-llamada-icono">📹</div>
+            <div class="tarjeta-llamada-info">
+              <strong>Videollamada</strong>
+              <small>Sin respuesta</small>
+            </div>
+          </div>
+          <div class="tarjeta-llamada-hora">${msg.hora}</div>
+          <div class="tarjeta-llamada-accion">Grabar nota de video</div>
+        `;
+        card.querySelector('.tarjeta-llamada-accion').addEventListener('click', () => {
+          enviarMensajeTiempoReal('🎥 Nota de video grabada y enviada');
+        });
+        attachLongPress(card, () => {
+          mensajesPorChat[chatActualId].splice(mIdx, 1);
+          localStorage.setItem('wa_mensajes_chat', JSON.stringify(mensajesPorChat));
+          renderMensajesSala();
+        }, null);
+        salaMensajes.appendChild(card);
+        return;
+      }
+
+      const burbuja = document.createElement('div');
+      const esEntrante = msg.senderId && msg.senderId !== clientId;
+      burbuja.className = `burbuja-mensaje ${esEntrante ? 'entrante' : ''}`;
+      const checkLectura = (!esEntrante && estadoPriv.confirmaciones) ? ' · ✓✓' : '';
+
+      if (msg.tipo === 'audio' && msg.audioData) {
+        const durLabel = msg.duracionAudio ? ` (${msg.duracionAudio})` : '';
+        burbuja.innerHTML = `
+          <p>🎙️ Audio${durLabel}</p>
+          <audio controls preload="metadata" src="${msg.audioData}"></audio>
+          <span>${msg.hora}${checkLectura}</span>
+        `;
+      } else {
+        burbuja.innerHTML = `<p>${msg.texto || ''}</p><span>${msg.hora}${checkLectura}</span>`;
+      }
+
+      attachLongPress(
+        burbuja,
+        () => {
+          abrirModalEliminar(
+            'Eliminar mensaje',
+            '¿Deseas eliminar este mensaje?',
+            () => {
+              mensajesPorChat[chatActualId].splice(mIdx, 1);
+              localStorage.setItem('wa_mensajes_chat', JSON.stringify(mensajesPorChat));
+              renderMensajesSala();
+            }
+          );
+        },
+        null
+      );
+
+      salaMensajes.appendChild(burbuja);
+    });
+    salaMensajes.scrollTop = salaMensajes.scrollHeight;
+  }
+
+  let desuscribirMensajesSala = null;
+
+  function escucharMensajesEnTiempoReal(salaId) {
+    if (typeof desuscribirMensajesSala === 'function') {
+      desuscribirMensajesSala();
+      desuscribirMensajesSala = null;
+    }
+    if (!db || !salaId) return;
+    const clave = sanitizarClaveSala(salaId);
+    const chatRef = ref(db, `wa_salas/${clave}/mensajes`);
+    const unsub = onChildAdded(chatRef, (snap) => {
+      const val = snap.val();
+      if (!val) return;
+      const rtId = snap.key;
+      if (idsMensajesRenderizados.has(rtId)) return;
+      idsMensajesRenderizados.add(rtId);
+      const agregado = guardarMensajeLocal(salaId, { ...val, rtId });
+      if (agregado && chatActualId === salaId) {
+        renderMensajesSala();
+      }
+    });
+    desuscribirMensajesSala = () => {
+      try { unsub(); } catch (_) {}
+    };
+  }
+
+  function abrirSalaChat(id, titulo, correoContacto = '') {
+    chatActualId = id;
+    salaTitulo.textContent = titulo;
+    salaSubtitulo.textContent = correoContacto
+      ? `${correoContacto} · Audio y llamadas en tiempo real`
+      : 'Chat en tiempo real';
+    menuTresPuntosDropdown.classList.remove('abierto');
+    panelAdjuntar.classList.remove('abierto');
+    panelStickers.classList.remove('abierto');
+    renderMensajesSala();
+    escucharMensajesEnTiempoReal(id);
+    vistaSalaChat.classList.add('abierta');
+    inputMensajeChat.focus();
+  }
+
+  cerrarSalaChat.addEventListener('click', () => {
+    vistaSalaChat.classList.remove('abierta');
+  });
+
+  function enviarMensajeTiempoReal(texto, extra = {}) {
+    if (!chatActualId) return;
+    if (!texto && !extra.audioData) return;
+    const hora = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+    const payload = {
+      texto: texto || '',
+      hora,
+      senderId: clientId,
+      ...extra
+    };
+    const localId = 'loc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    payload.rtId = localId;
+    idsMensajesRenderizados.add(localId);
+    guardarMensajeLocal(chatActualId, payload);
+    renderMensajesSala();
+
+    if (db) {
+      const clave = sanitizarClaveSala(chatActualId);
+      const { rtId, ...sinId } = payload;
+      push(ref(db, `wa_salas/${clave}/mensajes`), sinId).catch(() => {});
+    }
+  }
+
+  // ================= AUDIO DE WHATSAPP EN TIEMPO REAL =================
+  async function iniciarGrabacionAudioReal() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+      enviarMensajeTiempoReal('🎤 Nota de voz enviada');
+      return;
+    }
+    try {
+      const streamAudio = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      chunksAudio = [];
+      mediaRecorderAudio = new MediaRecorder(streamAudio);
+      mediaRecorderAudio.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) chunksAudio.push(ev.data);
+      };
+      mediaRecorderAudio.onstop = () => {
+        streamAudio.getTracks().forEach(t => t.stop());
+        const durTexto = formatearTiempo(segundosGrabAudio);
+        const blob = new Blob(chunksAudio, { type: mediaRecorderAudio.mimeType || 'audio/webm' });
+        const reader = new FileReader();
+        reader.onload = () => {
+          enviarMensajeTiempoReal('', {
+            tipo: 'audio',
+            audioData: reader.result,
+            duracionAudio: durTexto
+          });
+        };
+        reader.readAsDataURL(blob);
+      };
+
+      mediaRecorderAudio.start();
+      grabandoAudio = true;
+      segundosGrabAudio = 0;
+      cronoGrabacionAudio.textContent = '00:00';
+      bannerGrabandoAudio.classList.add('activa');
+      btnEnviarMensaje.classList.add('grabando');
+      actualizarIconoEnvio();
+
+      clearInterval(intervaloGrabAudio);
+      intervaloGrabAudio = setInterval(() => {
+        segundosGrabAudio++;
+        cronoGrabacionAudio.textContent = formatearTiempo(segundosGrabAudio);
+      }, 1000);
+    } catch (_) {
+      enviarMensajeTiempoReal('🎤 Nota de voz (sin permiso de micrófono)');
+    }
+  }
+
+  function detenerGrabacionAudioReal() {
+    if (!grabandoAudio) return;
+    grabandoAudio = false;
+    clearInterval(intervaloGrabAudio);
+    bannerGrabandoAudio.classList.remove('activa');
+    btnEnviarMensaje.classList.remove('grabando');
+    actualizarIconoEnvio();
+    if (mediaRecorderAudio && mediaRecorderAudio.state !== 'inactive') {
+      mediaRecorderAudio.stop();
+    }
+  }
+
+  btnDetenerEnviarAudio.addEventListener('click', detenerGrabacionAudioReal);
+
+  // ================= WEBRTC EN TIEMPO REAL (LLAMADA Y VIDEOLLAMADA) =================
+  const rtcConfig = {
+    iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+  };
+
+  function limpiarSenalizacionYPeer() {
+    if (peerConnection) {
+      try { peerConnection.close(); } catch (_) {}
+      peerConnection = null;
+    }
+    if (typeof salaSenalizacionActual === 'function') {
+      try { salaSenalizacionActual(); } catch (_) {}
+      salaSenalizacionActual = null;
+    }
+    if (streamLocalLlamada) {
+      streamLocalLlamada.getTracks().forEach(t => t.stop());
+      streamLocalLlamada = null;
+    }
+    videoFeedVivo.srcObject = null;
+    videoRemotoVivo.srcObject = null;
+    audioRemotoVoz.srcObject = null;
+    audioRemotoVideollamada.srcObject = null;
+  }
+
+  async function iniciarWebRTCEnTiempoReal(conVideo, estadoLabelEl) {
+    limpiarSenalizacionYPeer();
+    const salaClave = sanitizarClaveSala(chatActualId || 'sala_directa_vivo');
+
+    try {
+      streamLocalLlamada = await navigator.mediaDevices.getUserMedia({
+        audio: true,
+        video: conVideo ? { facingMode: facingModeActual } : false
+      });
+    } catch (_) {
+      if (estadoLabelEl) estadoLabelEl.textContent = 'Sin permiso de cámara/micrófono · Cronómetro activo';
+      return;
+    }
+
+    if (conVideo) {
+      videoFeedVivo.srcObject = streamLocalLlamada;
+      videoFeedVivo.style.transform = facingModeActual === 'user' ? 'scaleX(-1)' : 'none';
+    }
+
+    if (!db) {
+      if (estadoLabelEl) estadoLabelEl.textContent = 'Modo local · En vivo';
+      return;
+    }
+
+    const llamadaRef = ref(db, `wa_llamadas_rt/${salaClave}`);
+    const candidatosRef = ref(db, `wa_llamadas_rt/${salaClave}/candidatos`);
+    const pc = new RTCPeerConnection(rtcConfig);
+    peerConnection = pc;
+
+    streamLocalLlamada.getTracks().forEach(track => pc.addTrack(track, streamLocalLlamada));
+
+    pc.ontrack = (event) => {
+      const [remoteStream] = event.streams;
+      if (!remoteStream) return;
+      if (conVideo) {
+        videoRemotoVivo.srcObject = remoteStream;
+        audioRemotoVideollamada.srcObject = remoteStream;
+      } else {
+        audioRemotoVoz.srcObject = remoteStream;
+      }
+      if (estadoLabelEl) estadoLabelEl.textContent = '● Conectado en tiempo real';
+    };
+
+    pc.onicecandidate = (event) => {
+      if (event.candidate) {
+        push(candidatosRef, {
+          from: clientId,
+          candidate: event.candidate.toJSON()
+        }).catch(() => {});
+      }
+    };
+
+    let ofertaAplicada = false;
+    let respuestaAplicada = false;
+    const candidatosAplicados = new Set();
+
+    const unsubLlamada = onValue(llamadaRef, async (snap) => {
+      const data = snap.val();
+      if (!data || !peerConnection) return;
+
+      if (data.oferta && data.oferta.from !== clientId && !ofertaAplicada && peerConnection.signalingState === 'stable') {
+        ofertaAplicada = true;
+        if (estadoLabelEl) estadoLabelEl.textContent = 'Recibiendo señal en vivo...';
+        await peerConnection.setRemoteDescription(new RTCSessionDescription(data.oferta.sdp));
+        const answer = await peerConnection.createAnswer();
+        await peerConnection.setLocalDescription(answer);
+        await set(ref(db, `wa_llamadas_rt/${salaClave}/respuesta`), {
+          from: clientId,
+          sdp: { type: answer.type, sdp: answer.sdp }
+        });
+      }
+
+      if (data.respuesta && data.respuesta.from !== clientId && !respuestaAplicada && peerConnection.signalingState === 'have-local-offer') {
+        respuestaAplicada = true;
+        await peerConnection.setRemoteDescription(new RTCSessionDescription(data.respuesta.sdp));
+        if (estadoLabelEl) estadoLabelEl.textContent = '● Enlace establecido en tiempo real';
+      }
+    });
+
+    const unsubCand = onChildAdded(candidatosRef, async (cSnap) => {
+      const cVal = cSnap.val();
+      if (!cVal || cVal.from === clientId || !peerConnection) return;
+      if (candidatosAplicados.has(cSnap.key)) return;
+      candidatosAplicados.add(cSnap.key);
+      try {
+        await peerConnection.addIceCandidate(new RTCIceCandidate(cVal.candidate));
+      } catch (_) {}
+    });
+
+    salaSenalizacionActual = () => {
+      try { unsubLlamada(); } catch (_) {}
+      try { unsubCand(); } catch (_) {}
+    };
+
+    try {
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await set(ref(db, `wa_llamadas_rt/${salaClave}/oferta`), {
+        from: clientId,
+        sdp: { type: offer.type, sdp: offer.sdp }
+      });
+      if (estadoLabelEl) estadoLabelEl.textContent = 'Esperando otro participante en la sala...';
+    } catch (_) {}
+  }
+
+  function pedirConfirmacionLlamada(tipo) {
+    tipoLlamadaPendiente = tipo;
+    destinoLlamadaPendiente = salaTitulo.textContent || 'Contacto';
+    textoConfirmarLlamada.textContent = tipo === 'Videollamada'
+      ? '¿Deseas iniciar una videollamada en tiempo real?'
+      : '¿Deseas iniciar una llamada en tiempo real?';
+    modalConfirmarLlamada.classList.add('abierto');
+  }
+
+  btnVideollamadaDirecta.addEventListener('click', () => pedirConfirmacionLlamada('Videollamada'));
+  btnLlamadaDirecta.addEventListener('click', () => pedirConfirmacionLlamada('Llamada'));
+
+  btnCancelarConfirmarLlamada.addEventListener('click', () => {
+    modalConfirmarLlamada.classList.remove('abierto');
+  });
+
+  function abrirPantallaVideollamada() {
+    camaraVidEncendida = true;
+    microVidSilenciado = false;
+    efectoIdx = 0;
+    videoFeedVivo.style.filter = filtrosEfecto[0];
+    btnVidCamara.classList.remove('activo-estado');
+    btnVidMicro.classList.remove('activo-estado');
+    btnVidEfectos.classList.remove('activo-estado');
+    vistaVideollamada.classList.add('abierta');
+    iniciarCronometro(cronoVideollamada);
+    iniciarWebRTCEnTiempoReal(true, estadoRtVideollamada);
+  }
+
+  function abrirPantallaLlamadaVoz() {
+    vozCtrlAltavoz.classList.remove('activo');
+    vozCtrlSilenciar.classList.remove('activo');
+    vozCtrlTeclado.classList.remove('activo');
+    vozCtrlCompartir.classList.remove('activo');
+    vozSubtituloDestino.textContent = destinoLlamadaPendiente || 'Llamada activa';
+    vistaLlamadaVoz.classList.add('abierta');
+    iniciarCronometro(cronoLlamadaVoz);
+    iniciarWebRTCEnTiempoReal(false, estadoRtVoz);
+  }
+
+  btnAceptarConfirmarLlamada.addEventListener('click', () => {
+    modalConfirmarLlamada.classList.remove('abierto');
+    if (tipoLlamadaPendiente === 'Videollamada') {
+      abrirPantallaVideollamada();
+    } else {
+      abrirPantallaLlamadaVoz();
+    }
+  });
+
+  btnVidAgregar.addEventListener('click', () => {
+    btnVidAgregar.classList.toggle('activo-estado');
+    enviarMensajeTiempoReal('👤 Invitación enviada para unirse a la videollamada');
+  });
+
+  btnVidGirar.addEventListener('click', () => {
+    facingModeActual = facingModeActual === 'user' ? 'environment' : 'user';
+    if (camaraVidEncendida) iniciarWebRTCEnTiempoReal(true, estadoRtVideollamada);
+  });
+
+  btnVidEfectos.addEventListener('click', () => {
+    efectoIdx = (efectoIdx + 1) % filtrosEfecto.length;
+    videoFeedVivo.style.filter = filtrosEfecto[efectoIdx];
+    btnVidEfectos.classList.toggle('activo-estado', efectoIdx > 0);
+  });
+
+  btnVidCamara.addEventListener('click', () => {
+    camaraVidEncendida = !camaraVidEncendida;
+    btnVidCamara.classList.toggle('activo-estado', !camaraVidEncendida);
+    if (streamLocalLlamada) {
+      streamLocalLlamada.getVideoTracks().forEach(t => { t.enabled = camaraVidEncendida; });
+    }
+  });
+
+  btnVidMicro.addEventListener('click', () => {
+    microVidSilenciado = !microVidSilenciado;
+    btnVidMicro.classList.toggle('activo-estado', microVidSilenciado);
+    if (streamLocalLlamada) {
+      streamLocalLlamada.getAudioTracks().forEach(t => { t.enabled = !microVidSilenciado; });
+    }
+  });
+
+  btnVidAltavoz.addEventListener('click', () => {
+    btnVidAltavoz.classList.toggle('activo-estado');
+  });
+
+  btnVidColgar.addEventListener('click', () => {
+    const segFinales = segundosEnLlamada;
+    const duracionTexto = formatearDuracionTemporada(segFinales);
+    detenerCronometro();
+    limpiarSenalizacionYPeer();
+    vistaVideollamada.classList.remove('abierta');
+    registrarLlamadaEnHistorial('Videollamada', destinoLlamadaPendiente, duracionTexto);
+    if (chatActualId) {
+      enviarMensajeTiempoReal(`📹 Videollamada finalizada · Temporada: ${duracionTexto}`);
+    }
+  });
+
+  vozCtrlAltavoz.addEventListener('click', () => vozCtrlAltavoz.classList.toggle('activo'));
+  vozCtrlSilenciar.addEventListener('click', () => {
+    const silenciado = !vozCtrlSilenciar.classList.contains('activo');
+    vozCtrlSilenciar.classList.toggle('activo', silenciado);
+    if (streamLocalLlamada) {
+      streamLocalLlamada.getAudioTracks().forEach(t => { t.enabled = !silenciado; });
+    }
+  });
+  vozCtrlTeclado.addEventListener('click', () => vozCtrlTeclado.classList.toggle('activo'));
+  vozCtrlCompartir.addEventListener('click', () => {
+    vozCtrlCompartir.classList.toggle('activo');
+    enviarMensajeTiempoReal('📤 Pantalla compartida durante la llamada');
+  });
+  btnVozAgregar.addEventListener('click', () => {
+    btnVozAgregar.classList.toggle('activo-estado');
+    enviarMensajeTiempoReal('👤 Invitación enviada para unirse a la llamada');
+  });
+  vozCtrlVideo.addEventListener('click', () => {
+    detenerCronometro();
+    limpiarSenalizacionYPeer();
+    vistaLlamadaVoz.classList.remove('abierta');
+    abrirPantallaVideollamada();
+  });
+  btnVozMinimizar.addEventListener('click', () => {
+    vistaLlamadaVoz.classList.remove('abierta');
+  });
+  vozCtrlColgar.addEventListener('click', () => {
+    const segFinales = segundosEnLlamada;
+    const duracionTexto = formatearDuracionTemporada(segFinales);
+    detenerCronometro();
+    limpiarSenalizacionYPeer();
+    vistaLlamadaVoz.classList.remove('abierta');
+    registrarLlamadaEnHistorial('Llamada', destinoLlamadaPendiente, duracionTexto);
+    if (chatActualId) {
+      enviarMensajeTiempoReal(`📞 Llamada finalizada · Temporada: ${duracionTexto}`);
+    }
+  });
+
+  btnEnviarMensaje.addEventListener('click', () => {
+    if (grabandoAudio) {
+      detenerGrabacionAudioReal();
+      return;
+    }
+    const texto = inputMensajeChat.value.trim();
+    if (!texto) {
+      iniciarGrabacionAudioReal();
+      return;
+    }
+    enviarMensajeTiempoReal(texto);
+    inputMensajeChat.value = '';
+    actualizarIconoEnvio();
+  });
+
+  inputMensajeChat.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const texto = inputMensajeChat.value.trim();
+      if (texto) {
+        enviarMensajeTiempoReal(texto);
+        inputMensajeChat.value = '';
+        actualizarIconoEnvio();
+      }
+    }
+  });
+
+  btnMenuTresPuntos.addEventListener('click', (e) => {
+    e.stopPropagation();
+    panelAdjuntar.classList.remove('abierto');
+    menuTresPuntosDropdown.classList.toggle('abierto');
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!menuTresPuntosDropdown.contains(e.target) && e.target !== btnMenuTresPuntos) {
+      menuTresPuntosDropdown.classList.remove('abierto');
+    }
+    if (!panelAdjuntar.contains(e.target) && e.target !== btnAbrirAdjuntos) {
+      panelAdjuntar.classList.remove('abierto');
+    }
+  });
+
+  function exportarChatActual() {
+    if (!chatActualId) return;
+    const msgs = mensajesPorChat[chatActualId] || [];
+    const contenido = msgs.map(m => `[${m.hora}] ${m.texto || m.tipo}`).join('\n') || 'Chat vacío';
+    try {
+      const blob = new Blob([contenido], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${salaTitulo.textContent || 'chat'}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (_) {}
+    enviarMensajeTiempoReal(`📤 Chat exportado (${msgs.length} elemento(s))`);
+  }
+
+  menuTresPuntosDropdown.querySelectorAll('.menu-desplegable-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const acc = item.dataset.accion;
+      menuTresPuntosDropdown.classList.remove('abierto');
+
+      if (acc === 'Añadir miembros') {
+        vistaNuevoGrupo.classList.add('abierta');
+        renderListaGrupo();
+      } else if (acc === 'Vaciar chat') {
+        if (chatActualId) {
+          mensajesPorChat[chatActualId] = [];
+          localStorage.setItem('wa_mensajes_chat', JSON.stringify(mensajesPorChat));
+          if (db) remove(ref(db, `wa_salas/${sanitizarClaveSala(chatActualId)}/mensajes`)).catch(() => {});
+          renderMensajesSala();
+        }
+      } else if (acc === 'Exportar chat') {
+        exportarChatActual();
+      } else if (acc === 'Crear acceso directo') {
+        enviarMensajeTiempoReal(`🔗 Acceso directo creado para "${salaTitulo.textContent}"`);
+      } else if (acc === 'Añadir a lista') {
+        enviarMensajeTiempoReal(`📋 "${salaTitulo.textContent}" añadido a tu lista`);
+      } else if (acc === 'Reportar') {
+        enviarMensajeTiempoReal(`🚩 Reporte enviado sobre "${salaTitulo.textContent}"`);
+      } else if (acc === 'Abandonar grupo') {
+        vistaSalaChat.classList.remove('abierta');
+      } else if (acc === 'Estilo del chat') {
+        modalEstiloChat.classList.add('abierto');
+      }
+    });
+  });
+
+  btnCerrarEstiloChat.addEventListener('click', () => {
+    modalEstiloChat.classList.remove('abierto');
+  });
+
+  modalEstiloChat.querySelectorAll('.opcion-estilo-item').forEach(op => {
+    op.addEventListener('click', () => {
+      if (chatActualId) {
+        estilosPorChat[chatActualId] = op.dataset.bg;
+        localStorage.setItem('wa_estilos_chat', JSON.stringify(estilosPorChat));
+        aplicarEstiloChatActual();
+        enviarMensajeTiempoReal(`🎨 Estilo cambiado a ${op.dataset.label}`);
+      }
+      modalEstiloChat.classList.remove('abierto');
+    });
+  });
+
+  btnAbrirAdjuntos.addEventListener('click', (e) => {
+    e.stopPropagation();
+    panelStickers.classList.remove('abierto');
+    panelAdjuntar.classList.toggle('abierto');
+  });
+
+  panelAdjuntar.querySelectorAll('.item-adjunto').forEach(item => {
+    item.addEventListener('click', () => {
+      const tipo = item.dataset.adj;
+      panelAdjuntar.classList.remove('abierto');
+      if (tipo === 'Cámara') {
+        abrirCamaraChat();
+        return;
+      }
+      enviarMensajeTiempoReal(`📎 ${tipo} enviada`);
+    });
+  });
+
+  btnAbrirStickers.addEventListener('click', () => {
+    panelAdjuntar.classList.remove('abierto');
+    panelStickers.classList.toggle('abierto');
+  });
+
+  panelStickers.querySelectorAll('.sticker-card').forEach(card => {
+    card.addEventListener('click', () => {
+      enviarMensajeTiempoReal(card.dataset.sticker);
+    });
+  });
+
+  document.getElementById('btn-crear-sticker').addEventListener('click', () => {
+    enviarMensajeTiempoReal('✨ Sticker personalizado creado');
+  });
+
+  async function iniciarStreamCamaraChat() {
+    detenerStreamCamaraChat();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      videoCamaraChat.style.display = 'none';
+      camaraFallbackUi.style.display = 'flex';
+      camaraEstadoTexto.textContent = `Modo ${modoCamaraActual} listo para enviar`;
+      return;
+    }
+    try {
+      streamCamaraChat = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: facingCamaraChat },
+        audio: false
+      });
+      videoCamaraChat.srcObject = streamCamaraChat;
+      videoCamaraChat.style.transform = facingCamaraChat === 'user' ? 'scaleX(-1)' : 'none';
+      videoCamaraChat.style.display = 'block';
+      camaraFallbackUi.style.display = 'none';
+    } catch (_) {
+      videoCamaraChat.style.display = 'none';
+      camaraFallbackUi.style.display = 'flex';
+      camaraEstadoTexto.textContent = `Modo ${modoCamaraActual} listo para capturar`;
+    }
+  }
+
+  function detenerStreamCamaraChat() {
+    if (streamCamaraChat) {
+      streamCamaraChat.getTracks().forEach(t => t.stop());
+      streamCamaraChat = null;
+    }
+    videoCamaraChat.srcObject = null;
+  }
+
+  function abrirCamaraChat() {
+    panelAdjuntar.classList.remove('abierto');
+    panelStickers.classList.remove('abierto');
+    vistaCamara.classList.add('abierta');
+    iniciarStreamCamaraChat();
+  }
+
+  btnAbrirCamaraChat.addEventListener('click', abrirCamaraChat);
+
+  cerrarCamara.addEventListener('click', () => {
+    detenerStreamCamaraChat();
+    vistaCamara.classList.remove('abierta');
+  });
+
+  btnCamaraGirar.addEventListener('click', () => {
+    facingCamaraChat = facingCamaraChat === 'user' ? 'environment' : 'user';
+    iniciarStreamCamaraChat();
+  });
+
+  document.querySelectorAll('#camara-modos span').forEach(sp => {
+    sp.addEventListener('click', () => {
+      document.querySelectorAll('#camara-modos span').forEach(x => x.classList.remove('activo'));
+      sp.classList.add('activo');
+      modoCamaraActual = sp.dataset.modo;
+      camaraEstadoTexto.textContent = `Modo ${modoCamaraActual} listo para capturar`;
+    });
+  });
+
+  btnDispararCamara.addEventListener('click', () => {
+    detenerStreamCamaraChat();
+    vistaCamara.classList.remove('abierta');
+    enviarMensajeTiempoReal(`📷 ${modoCamaraActual} capturada y enviada`);
+  });
+
+  // ================= CONTACTOS POR CORREO =================
+  const btnAbrirContactos = document.getElementById('btn-abrir-contactos');
+  const vistaContactos = document.getElementById('vista-contactos');
+  const cerrarContactos = document.getElementById('cerrar-contactos');
+  const listaContactosGuardados = document.getElementById('lista-contactos-guardados');
+  const subConteoContactos = document.getElementById('sub-conteo-contactos');
+
+  let contactos = JSON.parse(localStorage.getItem('wa_contactos_correo') || '[]');
+
+  function renderContactos() {
+    subConteoContactos.textContent = `${contactos.length} contacto${contactos.length === 1 ? '' : 's'} por correo`;
+    listaContactosGuardados.innerHTML = '';
+
+    if (contactos.length === 0) {
+      listaContactosGuardados.innerHTML = `
+        <div style="text-align:center; padding:36px 20px; color:#667781; font-size:13.5px;">
+          Aún no hay contactos agregados por correo.<br>Toca <strong>Nuevo contacto por correo</strong> para empezar.
+        </div>`;
+      return;
+    }
+
+    contactos.forEach((c, idx) => {
+      const fila = document.createElement('div');
+      fila.className = 'contacto-fila';
+      const nombreCompleto = `${c.nombre}${c.apellido ? ' ' + c.apellido : ''}`;
+      const inicial = (c.nombre || c.correo || '?').charAt(0).toUpperCase();
+      const subtexto = [c.correo, c.usuario ? '@' + c.usuario.replace(/^@/, '') : ''].filter(Boolean).join(' · ');
+      fila.innerHTML = `
+        <div class="contacto-avatar">${inicial}</div>
+        <div class="contacto-info">
+          <strong>${nombreCompleto}</strong>
+          <span>${subtexto}</span>
+        </div>
+      `;
+
+      attachLongPress(
+        fila,
+        () => {
+          abrirModalEliminar(
+            'Eliminar contacto',
+            `¿Quieres eliminar a "${nombreCompleto}" (${c.correo})?`,
+            () => {
+              contactos.splice(idx, 1);
+              localStorage.setItem('wa_contactos_correo', JSON.stringify(contactos));
+              renderContactos();
+            }
+          );
+        },
+        () => {
+          abrirSalaChat(`correo_${c.correo}`, nombreCompleto, c.correo);
+        }
+      );
+
+      listaContactosGuardados.appendChild(fila);
+    });
+  }
+  renderContactos();
+
+  btnAbrirContactos.addEventListener('click', () => {
+    renderContactos();
+    vistaContactos.classList.add('abierta');
+  });
+  cerrarContactos.addEventListener('click', () => vistaContactos.classList.remove('abierta'));
+
+  // ================= PANTALLA NUEVO CONTACTO (POR CORREO) =================
+  const accionNuevoContacto = document.getElementById('accion-nuevo-contacto');
+  const vistaNuevoContacto = document.getElementById('vista-nuevo-contacto');
+  const cerrarNuevoContacto = document.getElementById('cerrar-nuevo-contacto');
+  const ncNombre = document.getElementById('nc-nombre');
+  const ncApellido = document.getElementById('nc-apellido');
+  const ncCorreo = document.getElementById('nc-correo');
+  const ncUsuario = document.getElementById('nc-usuario');
+  const filaSyncContacto = document.getElementById('fila-sync-contacto');
+  const switchSyncContacto = document.getElementById('switch-sync-contacto');
+  const btnGuardarNuevoContacto = document.getElementById('btn-guardar-nuevo-contacto');
+
+  let syncContactoActivo = true;
+
+  function validarFormularioContacto() {
+    const correoValido = ncCorreo.value.trim().includes('@') && ncCorreo.value.trim().includes('.');
+    const listo = ncNombre.value.trim().length > 0 && correoValido;
+    btnGuardarNuevoContacto.disabled = !listo;
+    btnGuardarNuevoContacto.classList.toggle('listo', listo);
+  }
+
+  ncNombre.addEventListener('input', validarFormularioContacto);
+  ncCorreo.addEventListener('input', validarFormularioContacto);
+
+  filaSyncContacto.addEventListener('click', () => {
+    syncContactoActivo = !syncContactoActivo;
+    switchSyncContacto.classList.toggle('activo', syncContactoActivo);
+  });
+
+  accionNuevoContacto.addEventListener('click', () => {
+    ncNombre.value = '';
+    ncApellido.value = '';
+    ncCorreo.value = '';
+    ncUsuario.value = '';
+    syncContactoActivo = true;
+    switchSyncContacto.classList.add('activo');
+    validarFormularioContacto();
+    vistaNuevoContacto.classList.add('abierta');
+    ncCorreo.focus();
+  });
+
+  cerrarNuevoContacto.addEventListener('click', () => vistaNuevoContacto.classList.remove('abierta'));
+
+  btnGuardarNuevoContacto.addEventListener('click', () => {
+    if (btnGuardarNuevoContacto.disabled) return;
+    contactos.push({
+      nombre: ncNombre.value.trim(),
+      apellido: ncApellido.value.trim(),
+      correo: ncCorreo.value.trim(),
+      usuario: ncUsuario.value.trim(),
+      privacidadActiva: syncContactoActivo
+    });
+    localStorage.setItem('wa_contactos_correo', JSON.stringify(contactos));
+    renderContactos();
+    vistaNuevoContacto.classList.remove('abierta');
+  });
+
+  // ================= PANTALLA NUEVO GRUPO + ELIMINAR GRUPO =================
+  const accionNuevoGrupo = document.getElementById('accion-nuevo-grupo');
+  const vistaNuevoGrupo = document.getElementById('vista-nuevo-grupo');
+  const cerrarNuevoGrupo = document.getElementById('cerrar-nuevo-grupo');
+  const buscarContactoGrupo = document.getElementById('buscar-contacto-grupo');
+  const listaContactosGrupo = document.getElementById('lista-contactos-grupo');
+  const chipsGrupo = document.getElementById('chips-grupo');
+  const btnCrearGrupoFinal = document.getElementById('btn-crear-grupo-final');
+  const modalNombreGrupo = document.getElementById('modal-nombre-grupo');
+  const inputNombreGrupo = document.getElementById('input-nombre-grupo');
+  const btnCancelarGrupo = document.getElementById('btn-cancelar-grupo');
+  const btnConfirmarGrupo = document.getElementById('btn-confirmar-grupo');
+  const listaChatsActivos = document.getElementById('lista-chats-activos');
+  const vacioChats = document.getElementById('vacio-chats');
+
+  let seleccionadosGrupo = new Set();
+  let gruposCreados = JSON.parse(localStorage.getItem('wa_grupos_creados') || '[]');
+
+  function renderChatsGrupos() {
+    listaChatsActivos.innerHTML = '';
+    if (gruposCreados.length === 0) {
+      vacioChats.style.display = 'flex';
+      return;
+    }
+    vacioChats.style.display = 'none';
+    gruposCreados.forEach((g, gIdx) => {
+      const fila = document.createElement('div');
+      fila.className = 'contacto-fila';
+      fila.innerHTML = `
+        <div class="contacto-avatar">${ICONO_GRUPO_SVG}</div>
+        <div class="contacto-info">
+          <strong>${g.nombre}</strong>
+          <span>Grupo · ${g.miembros.length} contacto(s) por correo</span>
+        </div>
+      `;
+
+      attachLongPress(
+        fila,
+        () => {
+          abrirModalEliminar(
+            'Eliminar grupo',
+            `¿Deseas eliminar el grupo "${g.nombre}"?`,
+            () => {
+              gruposCreados.splice(gIdx, 1);
+              localStorage.setItem('wa_grupos_creados', JSON.stringify(gruposCreados));
+              renderChatsGrupos();
+            }
+          );
+        },
+        () => {
+          abrirSalaChat(`grupo_${gIdx}_${g.nombre}`, g.nombre);
+        }
+      );
+
+      listaChatsActivos.appendChild(fila);
+    });
+  }
+  renderChatsGrupos();
+
+  function renderListaGrupo() {
+    const filtro = buscarContactoGrupo.value.trim().toLowerCase();
+    chipsGrupo.innerHTML = '';
+    seleccionadosGrupo.forEach(idx => {
+      const c = contactos[idx];
+      if (!c) return;
+      const chip = document.createElement('span');
+      chip.className = 'chip-usuario';
+      chip.textContent = `${c.nombre} ✕`;
+      chip.addEventListener('click', () => {
+        seleccionadosGrupo.delete(idx);
+        renderListaGrupo();
+      });
+      chipsGrupo.appendChild(chip);
+    });
+
+    listaContactosGrupo.innerHTML = '';
+    if (contactos.length === 0) {
+      listaContactosGrupo.innerHTML = `<div style="text-align:center;padding:30px 20px;color:#667781;font-size:13.5px;">Agrega contactos por correo primero para crear un grupo.</div>`;
+      return;
+    }
+
+    contactos.forEach((c, idx) => {
+      const nombreFull = `${c.nombre}${c.apellido ? ' ' + c.apellido : ''}`;
+      const textoBusqueda = `${nombreFull} ${c.correo || ''} ${c.usuario || ''}`.toLowerCase();
+      if (filtro && !textoBusqueda.includes(filtro)) return;
+
+      const sel = seleccionadosGrupo.has(idx);
+      const item = document.createElement('div');
+      item.className = `grupo-contacto-item ${sel ? 'seleccionado' : ''}`;
+      item.innerHTML = `
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div class="contacto-avatar">${c.nombre.charAt(0).toUpperCase()}</div>
+          <div class="contacto-info">
+            <strong>${nombreFull}</strong>
+            <span>${c.correo}</span>
+          </div>
+        </div>
+        <div class="check-circulo">${sel ? '✓' : ''}</div>
+      `;
+      item.addEventListener('click', () => {
+        if (seleccionadosGrupo.has(idx)) seleccionadosGrupo.delete(idx);
+        else seleccionadosGrupo.add(idx);
+        renderListaGrupo();
+      });
+      listaContactosGrupo.appendChild(item);
+    });
+  }
+
+  accionNuevoGrupo.addEventListener('click', () => {
+    seleccionadosGrupo.clear();
+    buscarContactoGrupo.value = '';
+    renderListaGrupo();
+    vistaNuevoGrupo.classList.add('abierta');
+  });
+  cerrarNuevoGrupo.addEventListener('click', () => vistaNuevoGrupo.classList.remove('abierta'));
+  buscarContactoGrupo.addEventListener('input', renderListaGrupo);
+
+  btnCrearGrupoFinal.addEventListener('click', () => {
+    inputNombreGrupo.value = '';
+    modalNombreGrupo.classList.add('abierto');
+    inputNombreGrupo.focus();
+  });
+  btnCancelarGrupo.addEventListener('click', () => modalNombreGrupo.classList.remove('abierto'));
+  btnConfirmarGrupo.addEventListener('click', () => {
+    const asunto = inputNombreGrupo.value.trim() || 'Nuevo grupo';
+    const miembros = Array.from(seleccionadosGrupo).map(i => contactos[i]?.correo).filter(Boolean);
+    gruposCreados.unshift({ nombre: asunto, miembros });
+    localStorage.setItem('wa_grupos_creados', JSON.stringify(gruposCreados));
+    renderChatsGrupos();
+    modalNombreGrupo.classList.remove('abierto');
+    vistaNuevoGrupo.classList.remove('abierta');
+    vistaContactos.classList.remove('abierta');
+  });
+
+  // ================= PANTALLA NUEVA COMUNIDAD =================
+  const accionNuevaComunidad = document.getElementById('accion-nueva-comunidad');
+  const btnTabNuevaComunidad = document.getElementById('btn-tab-nueva-comunidad');
+  const vistaNuevaComunidad = document.getElementById('vista-nueva-comunidad');
+  const cerrarNuevaComunidad = document.getElementById('cerrar-nueva-comunidad');
+  const boxFotoComunidad = document.getElementById('box-foto-comunidad');
+  const lblCambiarFoto = document.getElementById('lbl-cambiar-foto');
+  const inputFotoComunidad = document.getElementById('input-foto-comunidad');
+  const svgDefaultComunidad = document.getElementById('svg-default-comunidad');
+  const imgPreviewComunidad = document.getElementById('img-preview-comunidad');
+  const inputNombreComunidad = document.getElementById('input-nombre-comunidad');
+  const contadorNombreComunidad = document.getElementById('contador-nombre-comunidad');
+  const inputDescComunidad = document.getElementById('input-desc-comunidad');
+  const contadorDescComunidad = document.getElementById('contador-desc-comunidad');
+  const btnGuardarComunidad = document.getElementById('btn-guardar-comunidad');
+  const btnVerEjemplosComunidad = document.getElementById('btn-ver-ejemplos-comunidad');
+  const listaComunidadesCreadas = document.getElementById('lista-comunidades-creadas');
+  const vacioComunidades = document.getElementById('vacio-comunidades');
+
+  let fotoComunidadData = '';
+  let comunidades = JSON.parse(localStorage.getItem('wa_comunidades_creadas') || '[]');
+
+  function renderComunidades() {
+    listaComunidadesCreadas.innerHTML = '';
+    if (comunidades.length === 0) {
+      vacioComunidades.style.display = 'flex';
+      return;
+    }
+    vacioComunidades.style.display = 'none';
+    comunidades.forEach(com => {
+      const fila = document.createElement('div');
+      fila.className = 'comunidad-item';
+      fila.innerHTML = `
+        <div class="cuadro-grupo">
+          <div class="cuadro-grupo-clip">
+            ${com.foto ? `<img src="${com.foto}" alt="">` : `<svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3.5"/><path d="M1.5 19c0-3 3-5 6.5-5s6.5 2 6.5 5z"/><circle cx="16.5" cy="8" r="2.8"/><path d="M14.5 13.6c3 .4 5.5 2 5.5 4.4h-6"/></svg>`}
+          </div>
+        </div>
+        <div>
+          <div class="comunidad-nombre">${com.nombre}</div>
+          <div class="comunidad-desc">${com.descripcion}</div>
+        </div>
+      `;
+      listaComunidadesCreadas.appendChild(fila);
+    });
+  }
+  renderComunidades();
+
+  function abrirNuevaComunidad() {
+    fotoComunidadData = '';
+    imgPreviewComunidad.style.display = 'none';
+    svgDefaultComunidad.style.display = 'block';
+    inputNombreComunidad.value = '';
+    contadorNombreComunidad.textContent = '0/100';
+    inputDescComunidad.value = '¡Hola! Esta comunidad es para que los miembros chateen en grupos en función de temas y reciban avisos importantes.';
+    contadorDescComunidad.textContent = `${inputDescComunidad.value.length}/2048`;
+    vistaNuevaComunidad.classList.add('abierta');
+    inputNombreComunidad.focus();
+  }
+
+  accionNuevaComunidad.addEventListener('click', abrirNuevaComunidad);
+  btnTabNuevaComunidad.addEventListener('click', abrirNuevaComunidad);
+  cerrarNuevaComunidad.addEventListener('click', () => vistaNuevaComunidad.classList.remove('abierta'));
+
+  boxFotoComunidad.addEventListener('click', () => inputFotoComunidad.click());
+  lblCambiarFoto.addEventListener('click', () => inputFotoComunidad.click());
+  inputFotoComunidad.addEventListener('change', (e) => {
+    const archivo = e.target.files[0];
+    if (!archivo) return;
+    const lector = new FileReader();
+    lector.onload = (ev) => {
+      fotoComunidadData = ev.target.result;
+      imgPreviewComunidad.src = fotoComunidadData;
+      imgPreviewComunidad.style.display = 'block';
+      svgDefaultComunidad.style.display = 'none';
+    };
+    lector.readAsDataURL(archivo);
+  });
+
+  inputNombreComunidad.addEventListener('input', () => {
+    contadorNombreComunidad.textContent = `${inputNombreComunidad.value.length}/100`;
+  });
+  inputDescComunidad.addEventListener('input', () => {
+    contadorDescComunidad.textContent = `${inputDescComunidad.value.length}/2048`;
+  });
+
+  btnVerEjemplosComunidad.addEventListener('click', () => {
+    const ejemplos = ['Vecinos del Barrio', 'Club Deportivo Local', 'Noticias y Avisos'];
+    const elegido = ejemplos[Math.floor(Math.random() * ejemplos.length)];
+    inputNombreComunidad.value = elegido;
+    contadorNombreComunidad.textContent = `${elegido.length}/100`;
+  });
+
+  btnGuardarComunidad.addEventListener('click', () => {
+    const nombreCom = inputNombreComunidad.value.trim();
+    if (!nombreCom) {
+      inputNombreComunidad.focus();
+      return;
+    }
+    comunidades.unshift({
+      nombre: nombreCom,
+      descripcion: inputDescComunidad.value.trim(),
+      foto: fotoComunidadData
+    });
+    localStorage.setItem('wa_comunidades_creadas', JSON.stringify(comunidades));
+    renderComunidades();
+    vistaNuevaComunidad.classList.remove('abierta');
+    vistaContactos.classList.remove('abierta');
+    document.querySelector('[data-tab="comunidades"]').click();
+  });
+
+  // ================= DISPOSITIVOS VINCULADOS =================
+  const btnDispositivos = document.getElementById('btn-dispositivos');
+  const modalDispositivos = document.getElementById('modal-dispositivos');
+  const listaDispositivos = document.getElementById('lista-dispositivos');
+  const resumenDispositivos = document.getElementById('resumen-dispositivos');
+  const btnVincularNuevo = document.getElementById('btn-vincular-nuevo');
+  const btnCerrarDispositivos = document.getElementById('btn-cerrar-dispositivos');
+
+  let dispositivos = JSON.parse(localStorage.getItem('wa_dispositivos') || '[]');
+
+  function renderDispositivos() {
+    listaDispositivos.innerHTML = '';
+    if (dispositivos.length === 0) {
+      listaDispositivos.innerHTML = '<p style="font-size:13px;color:#667781;padding:8px 0;">No hay dispositivos vinculados.</p>';
+      resumenDispositivos.textContent = '0 dispositivos vinculados';
+      return;
+    }
+    resumenDispositivos.textContent = `${dispositivos.length} dispositivo(s) vinculado(s) · En línea`;
+    dispositivos.forEach((d, idx) => {
+      const fila = document.createElement('div');
+      fila.className = 'dispositivo-fila';
+      fila.innerHTML = `
+        <div>
+          <strong>${d.nombre}</strong>
+          <span>Vinculado: ${d.hora}</span>
+        </div>
+        <button class="btn-rojo" data-idx="${idx}">Desvincular</button>
+      `;
+      listaDispositivos.appendChild(fila);
+    });
+
+    listaDispositivos.querySelectorAll('.btn-rojo').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.dataset.idx);
+        dispositivos.splice(i, 1);
+        localStorage.setItem('wa_dispositivos', JSON.stringify(dispositivos));
+        renderDispositivos();
+      });
+    });
+  }
+  renderDispositivos();
+
+  btnDispositivos.addEventListener('click', () => {
+    renderDispositivos();
+    modalDispositivos.classList.add('abierto');
+  });
+  btnCerrarDispositivos.addEventListener('click', () => modalDispositivos.classList.remove('abierto'));
+  btnVincularNuevo.addEventListener('click', () => {
+    const opcionesDisp = ['Navegador Web', 'Tablet Android', 'Dispositivo Móvil'];
+    const nombreDisp = opcionesDisp[dispositivos.length % opcionesDisp.length] + ` #${dispositivos.length + 1}`;
+    const horaActual = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    dispositivos.push({ nombre: nombreDisp, hora: horaActual });
+    localStorage.setItem('wa_dispositivos', JSON.stringify(dispositivos));
+    renderDispositivos();
+  });
+
+  // ================= SUBPANTALLAS DE PRIVACIDAD =================
+  btnPrivacidad.addEventListener('click', () => vistaPrivacidad.classList.add('abierta'));
+  cerrarPrivacidad.addEventListener('click', () => vistaPrivacidad.classList.remove('abierta'));
+  cerrarSubpriv.addEventListener('click', () => vistaSubpriv.classList.remove('abierta'));
+
+  filaConfirmaciones.addEventListener('click', () => {
+    estadoPriv.confirmaciones = !estadoPriv.confirmaciones;
+    guardarPrivacidad();
+  });
+
+  const subpantallasConfig = {
+    ultima_vez: {
+      titulo: 'Hora de últ. vez y En línea',
+      seccion1: 'Quién puede ver mi hora de últ. vez',
+      campo1: 'ultima_vez',
+      opciones1: ['Todos', 'Mis contactos', 'Mis contactos, excepto…', 'Nadie'],
+      seccion2: 'Quién puede ver cuándo estoy en línea',
+      campo2: 'en_linea',
+      opciones2: ['Todos', 'Igual que la hora de últ. vez'],
+      nota: 'Si no compartes tu hora de últ. vez o estado en línea, no podrás ver esta información de otras personas.'
+    },
+    foto_perfil: {
+      titulo: 'Foto del perfil',
+      seccion1: 'Quién puede ver mi foto del perfil',
+      campo1: 'foto_perfil',
+      opciones1: ['Todos', 'Mis contactos', 'Mis contactos, excepto…', 'Nadie']
+    },
+    info: {
+      titulo: 'Info.',
+      seccion1: 'Quién puede ver mi Info.',
+      campo1: 'info',
+      opciones1: ['Todos', 'Mis contactos', 'Mis contactos, excepto…', 'Nadie']
+    },
+    enlaces: {
+      titulo: 'Enlaces',
+      seccion1: 'Quién puede ver los enlaces en mi perfil',
+      campo1: 'enlaces',
+      opciones1: ['Todos', 'Mis contactos', 'Mis contactos, excepto…', 'Nadie']
+    },
+    estado: {
+      titulo: 'Privacidad de estados',
+      seccion1: 'Público que puede ver mi estado',
+      campo1: 'estado',
+      opciones1: ['Mis contactos', 'Mis contactos, excepto…', 'Solo compartir con…', 'Mejores amigos']
+    }
+  };
+
+  function renderSubpriv(clave) {
+    const cfg = subpantallasConfig[clave];
+    subprivTitulo.textContent = cfg.titulo;
+    let html = `<div class="priv-seccion-label">${cfg.seccion1}</div>`;
+    cfg.opciones1.forEach(op => {
+      const activa = estadoPriv[cfg.campo1] === op ? 'activa' : '';
+      html += `<div class="radio-opcion ${activa}" data-campo="${cfg.campo1}" data-valor="${op}">
+        <span>${op}</span>
+        <span class="radio-circulo"></span>
+      </div>`;
+    });
+
+    if (cfg.seccion2) {
+      html += `<div class="priv-divisor"></div><div class="priv-seccion-label">${cfg.seccion2}</div>`;
+      cfg.opciones2.forEach(op => {
+        const activa = estadoPriv[cfg.campo2] === op ? 'activa' : '';
+        html += `<div class="radio-opcion ${activa}" data-campo="${cfg.campo2}" data-valor="${op}">
+          <span>${op}</span>
+          <span class="radio-circulo"></span>
+        </div>`;
+      });
+    }
+
+    if (cfg.nota) {
+      html += `<p class="priv-nota">${cfg.nota}</p>`;
+    }
+
+    subprivContenido.innerHTML = html;
+    subprivContenido.querySelectorAll('.radio-opcion').forEach(el => {
+      el.addEventListener('click', () => {
+        estadoPriv[el.dataset.campo] = el.dataset.valor;
+        guardarPrivacidad();
+        renderSubpriv(clave);
+      });
+    });
+  }
+
+  document.querySelectorAll('.priv-fila[data-sub]').forEach(fila => {
+    fila.addEventListener('click', () => {
+      renderSubpriv(fila.dataset.sub);
+      vistaSubpriv.classList.add('abierta');
+    });
+  });
+</script>
+</body>
+</html>
